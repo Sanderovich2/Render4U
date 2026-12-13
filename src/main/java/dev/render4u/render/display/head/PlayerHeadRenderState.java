@@ -2,9 +2,9 @@ package dev.render4u.render.display.head;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -73,7 +73,7 @@ public final class PlayerHeadRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
+    public GuiPipeline pipeline() {
         return PlayerHeadPipeline.INSTANCE;
     }
 
@@ -81,7 +81,7 @@ public final class PlayerHeadRenderState implements GuiElementRenderState {
     public TextureSetup textureSetup() {
         if (textureSetup == null) {
             textureSetup = TextureSetup.singleTexture(
-                    Minecraft.getInstance().getTextureManager().getTexture(texture).getTextureView(),
+                    Minecraft.getInstance().getTextureManager().getTexture(texture).textureView(),
                     RenderSystem.getSamplerCache().getClampToEdge(smooth ? FilterMode.LINEAR : FilterMode.NEAREST)
             );
         }

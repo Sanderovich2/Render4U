@@ -1,9 +1,11 @@
 package dev.render4u;
 
+import net.minecraft.resources.Identifier;
+
 public final class Constants {
     private static final String MOD_ID = "render4u";
     private static final String NAME = "Render4U";
-    private static final String VERSION = "1.3.2";
+    private static final String VERSION = "1.4.0";
 
     private Constants() {
     }
@@ -18,5 +20,9 @@ public final class Constants {
 
     public static String getVersion() {
         return VERSION;
+    }
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 }

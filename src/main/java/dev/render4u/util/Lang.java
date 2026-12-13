@@ -2,6 +2,7 @@ package dev.render4u.util;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
+import dev.render4u.Constants;
 import dev.render4u.Render4U;
 import dev.render4u.config.ConfigManager;
 import net.minecraft.client.Minecraft;
@@ -51,7 +52,7 @@ public enum Lang {
         for (Lang lang : values()) {
             Map<String, String> map = new HashMap<>();
 
-            String resourcePath = "/assets/render4u/lang/" + lang.getMcCode() + ".json";
+            String resourcePath = "/assets/" + Constants.getModId() + "/lang/" + lang.getMcCode() + ".json";
             try (InputStream in = Lang.class.getResourceAsStream(resourcePath)) {
                 if (in != null) {
                     Map<String, String> res = GSON.fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), MAP_TYPE);

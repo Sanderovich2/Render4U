@@ -1,9 +1,10 @@
 package dev.render4u.render.display.shape;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.render4u.render.display.Pipelines;
 import dev.render4u.render.display.batch.DisplayBatcher;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix3x2f;
@@ -18,7 +19,7 @@ public final class Shadow extends RectBuilder<Shadow> {
     private float strength = 1.0F;
 
     private Shadow() {
-        color(0x80000000);
+        color(ColorUtil.rgba(0, 0, 0, 128));
     }
 
     public static Shadow create() {
@@ -88,7 +89,7 @@ public final class Shadow extends RectBuilder<Shadow> {
         }
 
         @Override
-        public RenderPipeline pipeline() {
+        public GuiPipeline pipeline() {
             return Pipelines.SHADOW;
         }
     }

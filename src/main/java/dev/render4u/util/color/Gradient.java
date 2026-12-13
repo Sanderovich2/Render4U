@@ -11,27 +11,48 @@ public final class Gradient {
     }
 
     public static final Gradient RAINBOW = Gradient.of(
-            0xFFFF0000, 0xFFFF7F00, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0000FF, 0xFF8B00FF
+            ColorUtil.rgb(255, 0, 0),
+            ColorUtil.rgb(255, 127, 0),
+            ColorUtil.rgb(255, 255, 0),
+            ColorUtil.rgb(0, 255, 0),
+            ColorUtil.rgb(0, 255, 255),
+            ColorUtil.rgb(0, 0, 255),
+            ColorUtil.rgb(139, 0, 255)
     );
 
     public static final Gradient SUNSET = Gradient.of(
-            0xFF2E0854, 0xFF8B008B, 0xFFFF1493, 0xFFFF7F50, 0xFFFFD700
+            ColorUtil.rgb(46, 8, 84),
+            ColorUtil.rgb(139, 0, 139),
+            ColorUtil.rgb(255, 20, 147),
+            ColorUtil.rgb(255, 127, 80),
+            ColorUtil.rgb(255, 215, 0)
     );
 
     public static final Gradient NEON = Gradient.of(
-            0xFFFF007F, 0xFF7F00FF, 0xFF00E5FF
+            ColorUtil.rgb(255, 0, 127),
+            ColorUtil.rgb(127, 0, 255),
+            ColorUtil.rgb(0, 229, 255)
     );
 
     public static final Gradient ASTOLFO = Gradient.of(
-            0xFFFF6B8B, 0xFFFF8E53, 0xFFFFD572, 0xFF65D5B8, 0xFF5D9CEC
+            ColorUtil.rgb(255, 107, 139),
+            ColorUtil.rgb(255, 142, 83),
+            ColorUtil.rgb(255, 213, 114),
+            ColorUtil.rgb(101, 213, 184),
+            ColorUtil.rgb(93, 156, 236)
     );
 
     public static final Gradient CYBERPUNK = Gradient.of(
-            0xFF00F0FF, 0xFFFFE600, 0xFFFF003C
+            ColorUtil.rgb(0, 240, 255),
+            ColorUtil.rgb(255, 230, 0),
+            ColorUtil.rgb(255, 0, 60)
     );
 
     public static final Gradient AURORA = Gradient.of(
-            0xFF011627, 0xFF00F5D4, 0xFF7B2CBF, 0xFF4361EE
+            ColorUtil.rgb(1, 22, 39),
+            ColorUtil.rgb(0, 245, 212),
+            ColorUtil.rgb(123, 44, 191),
+            ColorUtil.rgb(67, 97, 238)
     );
 
     private final int[] colors;

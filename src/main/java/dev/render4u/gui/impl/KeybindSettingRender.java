@@ -3,6 +3,7 @@ package dev.render4u.gui.impl;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.setting.KeybindSetting;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.render.display.Draw;
@@ -10,6 +11,7 @@ import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.theme.Theme;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class KeybindSettingRender extends SettingRender {
@@ -55,7 +57,8 @@ public class KeybindSettingRender extends SettingRender {
 
         boolean isBind = (binding == ks);
         String bindText = isBind ? "..." : ks.getKeyName();
-        int accent = Theme.current.getFirstColor();
+        int accent = Theme.current.flowFirst();
+        int accentSecond = Theme.current.flowSecond();
 
         float tw = MsdfFonts.SF_MEDIUM.width(bindText, 7.5f * k);
         float bindW = Math.max(40.0f * k, tw + 10.0f * k);
@@ -63,21 +66,23 @@ public class KeybindSettingRender extends SettingRender {
         float bindX = x + w - bindW;
         float bindY = y + (rowH - bindH) / 2.0f;
 
-        Draw.text(g, MsdfFonts.SF_MEDIUM, ks.getName(), x, y + 4.5f * k, 10.0f * k, ColorMath.multiplyAlpha(0xFFE2E8F0, a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, ks.getDisplayName(), x, y + 4.5f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
 
-        boolean hovered = (mx >= bindX && mx <= bindX + bindW && my >= bindY && my <= bindY + bindH);
-        float hov = gui.animValue("kb_hov_" + ks.getName(), hovered ? 1.0f : 0.0f, dt, 16.0f);
+        boolean hovered = GuiStyle.isHovered(bindX, bindY, bindW, bindH, mx, my);
+        float hov = gui.animValue("kb_hov_" + ks.getName(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int bBg = isBind ? ColorMath.multiplyAlpha(accent, 0.35f) : ColorMath.lerp(0xFF242B3B, 0xFF353D50, hov);
+        int bBgLeft = isBind ? ColorMath.multiplyAlpha(accent, 0.35f) : ColorMath.lerp(ColorUtil.rgb(36, 43, 59), ColorUtil.rgb(53, 61, 80), hov);
+        int bBgRight = isBind ? ColorMath.multiplyAlpha(accentSecond, 0.35f) : bBgLeft;
+        int border = ColorUtil.rgba(255, 255, 255, 51);
         DrawRect.create()
                 .bounds(bindX, bindY, bindW, bindH)
                 .rounding(4.0f * k)
-                .bg(bBg)
-                .outline(0.8f, isBind ? accent : 0x33FFFFFF)
+                .bgGradientH(bBgLeft, bBgRight)
+                .outlineGradientH(0.8f, isBind ? accent : border, isBind ? accentSecond : border)
                 .alpha(a)
                 .render(g);
 
-        Draw.text(g, MsdfFonts.SF_MEDIUM, bindText, bindX + (bindW - tw) / 2.0f, bindY + 3.5f * k, 7.5f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, bindText, bindX + (bindW - tw) / 2.0f, bindY + 3.5f * k, 7.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, a));
     }
 
     @Override

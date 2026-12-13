@@ -48,7 +48,8 @@ void main() {
             d = min(segmentDistance(localPos, e0 * ri, e0 * r), segmentDistance(localPos, e1 * ri, e1 * r));
         }
     }
-    float coverage = clamp(0.5 - d / max(fwidth(d), 1e-4), 0.0, 1.0);
+    float aa = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
+    float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
     float a = vertexColor.a * coverage;
     if (a <= 0.0) {
         discard;

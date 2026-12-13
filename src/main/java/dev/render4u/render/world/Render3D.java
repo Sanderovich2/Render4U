@@ -6,6 +6,7 @@ import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.display.shape.RoundedRect;
 import dev.render4u.render.font.ttf.TTFFont;
 import dev.render4u.render.font.ttf.TTFFontManager;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -377,7 +378,7 @@ public final class Render3D {
     public static void drawDistanceTag(GuiGraphicsExtractor graphics, String label, double x, double y, double z, int color) {
         double dist = getCameraPos().distanceTo(new Vec3(x, y, z));
         String formatted = String.format("%s [%.1fm]", label, dist);
-        drawNametag(graphics, formatted, x, y, z, 0xFFFFFFFF, color);
+        drawNametag(graphics, formatted, x, y, z, ColorUtil.WHITE, color);
     }
 
     private static boolean prepare(Minecraft minecraft) {

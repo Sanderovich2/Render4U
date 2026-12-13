@@ -9,6 +9,7 @@
   ],
   "contact": {},
   "license": "MIT",
+  "icon": "assets/render4u/textures/icons/icon_128.png",
   "environment": "client",
   "entrypoints": {
     "client": [

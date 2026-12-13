@@ -10,13 +10,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(GuiRenderer.class)
 public abstract class GuiRendererMixin {
-    @Inject(method = "draw", at = @At("HEAD"))
+    @Inject(method = "render", at = @At("HEAD"))
     private void render4u$processBlur(CallbackInfo ci) {
         dev.render4u.render.drag.DragManager.INSTANCE.update();
         Blur.process();
     }
 
-    @Inject(method = "draw", at = @At("TAIL"))
+    @Inject(method = "render", at = @At("TAIL"))
     private void render4u$postDrawRecycle(CallbackInfo ci) {
         DisplayBatcher.postDraw();
     }

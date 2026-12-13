@@ -9,6 +9,7 @@ import dev.render4u.module.Module;
 public final class AutoSprint extends Module {
     public AutoSprint() {
         super("AutoSprint", "Автоматический бег при движении вперед", Category.MOVEMENT, InputConstants.KEY_V);
+        setTranslationKey("module.autosprint");
     }
 
     @EventTarget

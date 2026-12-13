@@ -1,10 +1,10 @@
 package dev.render4u.render.font.msdf;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import dev.render4u.render.display.Pipelines;
 
 public final class TextPipeline {
-    public static final RenderPipeline INSTANCE = Pipelines.TEXT;
+    public static final GuiPipeline INSTANCE = Pipelines.TEXT;
 
     private TextPipeline() {
     }

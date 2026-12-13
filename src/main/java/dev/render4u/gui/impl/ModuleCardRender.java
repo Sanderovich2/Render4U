@@ -3,6 +3,7 @@ package dev.render4u.gui.impl;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.Module;
 import dev.render4u.module.setting.*;
 import dev.render4u.render.display.Draw;
@@ -12,6 +13,7 @@ import dev.render4u.theme.Theme;
 import dev.render4u.util.KeyUtil;
 import dev.render4u.util.Lang;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import java.util.List;
@@ -59,53 +61,56 @@ public class ModuleCardRender {
 
         boolean hovered = inCard && !switchHovered && !bindHovered && !gearHovered;
 
-        float hov = gui.animValue("card_hov_" + module.getName(), hovered ? 1.0f : 0.0f, dt, 16.0f);
+        float hov = gui.animValue("card_hov_" + module.getName(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
         float cardLift = hov * 2.0f * k;
         float drawCy = cy - cardLift;
 
-        int accentPrimary = Theme.current.getFirstColor();
-        int cardBg = ColorMath.lerp(0xB8121624, 0xCE181F30, hov);
-        int cardBorder = ColorMath.lerp(0x222D384D, ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
+        int accentPrimary = Theme.current.flowFirst();
+        int accentSecondary = Theme.current.flowSecond();
+        int cardBg = ColorMath.lerp(ColorUtil.rgb(21, 26, 40), ColorUtil.rgb(28, 35, 54), hov);
+        int borderLeft = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
+        int borderRight = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentSecondary, 0.55f), hov);
 
         DrawRect card = DrawRect.create()
                 .bounds(cx, drawCy, colW, cardH)
-                .rounding(8.0f * k)
+                .rounding(GuiStyle.CARD_ROUNDING * k)
                 .bg(cardBg)
-                .outline(1.0f, cardBorder)
+                .outlineGradientH(1.0f, borderLeft, borderRight)
                 .alpha(ap);
         if (hov > 0.01f) {
-            card.shadow((10.0f + hov * 6.0f) * k, 0.0f, 0.0f, ColorMath.multiplyAlpha(0x50000000, hov));
+            card.shadow((10.0f + hov * 6.0f) * k, 0.0f, 0.0f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 80), hov));
         }
         card.render(g);
-        int titleCol = ColorMath.lerp(0xFFE2E8F0, 0xFFFFFFFF, hov);
-        Draw.text(g, MsdfFonts.SF_MEDIUM, module.getName(), cx + 12.0f * k, drawCy + 9.5f * k, 10.5f * k, ColorMath.multiplyAlpha(titleCol, ap));
+        int titleCol = ColorMath.lerp(ColorUtil.rgb(226, 232, 240), ColorUtil.WHITE, hov);
+        Draw.text(g, MsdfFonts.SF_MEDIUM, module.getDisplayName(), cx + 12.0f * k, drawCy + 9.5f * k, 10.5f * k, ColorMath.multiplyAlpha(titleCol, ap));
 
         float switchY = drawCy + 8.0f * k;
         float bindY = drawCy + 8.0f * k;
         float gearY = drawCy + 8.5f * k;
         if (module.hasSettings()) {
-            float gHov = gui.animValue("gear_hov_" + module.getName(), gearHovered ? 1.0f : 0.0f, dt, 16.0f);
+            float gHov = gui.animValue("gear_hov_" + module.getName(), gearHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
             if (gHov > 0.01f) {
-                Draw.rect(g, gearX - 2.0f * k, gearY - 1.0f * k, gearSize + 4.0f * k, gearSize + 2.0f * k, 4.0f * k, ColorMath.multiplyAlpha(0x18FFFFFF, gHov * ap));
+                Draw.rect(g, gearX - 2.0f * k, gearY - 1.0f * k, gearSize + 4.0f * k, gearSize + 2.0f * k, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 24), gHov * ap));
             }
-            int gearCol = ColorMath.lerp(0xFF64748B, accentPrimary, gHov);
-            Draw.text(g, MsdfFonts.ICONS, "E", gearX + 2.0f * k, gearY + 1.5f * k, 10.0f * k, ColorMath.multiplyAlpha(gearCol, ap));
+            int gearCol = ColorMath.lerp(ColorUtil.rgb(100, 116, 139), accentPrimary, gHov);
+            Draw.text(g, MsdfFonts.ICONS, GuiStyle.GLYPH_BRUSH, gearX + 2.0f * k, gearY + 1.5f * k, 10.0f * k, ColorMath.multiplyAlpha(gearCol, ap));
         }
-        float bHov = gui.animValue("bhov_" + module.getName(), bindHovered ? 1.0f : 0.0f, dt, 16.0f);
+        float bHov = gui.animValue("bhov_" + module.getName(), bindHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
         if (isBinding) {
             float pulse = 0.65f + 0.35f * (float) Math.sin((now - openedAt) / 140.0);
-            int pBorder = ColorMath.multiplyAlpha(accentPrimary, pulse * ap);
+            int pBorderLeft = ColorMath.multiplyAlpha(accentPrimary, pulse * ap);
+            int pBorderRight = ColorMath.multiplyAlpha(accentSecondary, pulse * ap);
             DrawRect.create()
                     .bounds(bindX, bindY, bindW, bindH)
                     .rounding(4.0f * k)
-                    .bg(ColorMath.multiplyAlpha(accentPrimary, 0.25f))
-                    .outline(1.0f, pBorder)
+                    .bgGradientH(ColorMath.multiplyAlpha(accentPrimary, 0.25f), ColorMath.multiplyAlpha(accentSecondary, 0.25f))
+                    .outlineGradientH(1.0f, pBorderLeft, pBorderRight)
                     .alpha(ap)
                     .render(g);
         } else {
-            int bBg = ColorMath.lerp(0x22242B3B, 0x332E374D, bHov);
-            int bBorder = ColorMath.lerp(0x33374151, 0x774B5563, bHov);
+            int bBg = ColorMath.lerp(ColorUtil.rgba(36, 43, 59, 34), ColorUtil.rgba(46, 55, 77, 51), bHov);
+            int bBorder = ColorMath.lerp(ColorUtil.rgba(55, 65, 81, 51), ColorUtil.rgba(75, 85, 99, 119), bHov);
             DrawRect.create()
                     .bounds(bindX, bindY, bindW, bindH)
                     .rounding(4.0f * k)
@@ -115,44 +120,39 @@ public class ModuleCardRender {
                     .render(g);
         }
 
-        int bindTextCol = isBinding ? accentPrimary : ColorMath.lerp(0xFF9CA3AF, 0xFFCBD5E1, bHov);
+        int bindTextCol = isBinding ? accentPrimary : ColorMath.lerp(ColorUtil.rgb(156, 163, 175), ColorUtil.rgb(203, 213, 225), bHov);
         Draw.text(g, MsdfFonts.SF_MEDIUM, bindText, bindX + (bindW - tw) / 2.0f, bindY + 3.0f * k, 7.5f * k, ColorMath.multiplyAlpha(bindTextCol, ap));
-        float tog = gui.animValue("tg_" + module.getName(), module.isEnabled() ? 1.0f : 0.0f, dt, 16.0f);
-        float swHov = gui.animValue("sw_hov_" + module.getName(), switchHovered ? 1.0f : 0.0f, dt, 16.0f);
+        float tog = gui.animValue("tg_" + module.getName(), module.isEnabled() ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float swHov = gui.animValue("sw_hov_" + module.getName(), switchHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int toggleOff = 0xFF0C0F16;
-        int trackBg = ColorMath.lerp(toggleOff, accentPrimary, tog);
-        int trackBorder = ColorMath.lerp(ColorMath.lerp(0x22FFFFFF, 0x66FFFFFF, swHov), 0x00FFFFFF, tog);
+        int toggleOff = ColorUtil.rgb(12, 15, 22);
+        int trackLeft = ColorMath.lerp(toggleOff, accentPrimary, tog);
+        int trackRight = ColorMath.lerp(toggleOff, accentSecondary, tog);
+        int trackBorder = ColorMath.lerp(ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 34), ColorUtil.rgba(255, 255, 255, 102), swHov), ColorUtil.TRANSPARENT_WHITE, tog);
 
         DrawRect switchTrack = DrawRect.create()
                 .bounds(switchX, switchY, switchW, switchH)
                 .rounding(switchH / 2.0f)
-                .bg(trackBg)
+                .bgGradientH(trackLeft, trackRight)
                 .outline(1.0f, trackBorder)
                 .alpha(ap);
 
         if (tog > 0.05f) {
             float glow = (0.45f + 0.15f * swHov) * tog;
-            switchTrack.shadow(8.0f * k, 0.0f, 0.0f, ColorMath.multiplyAlpha(accentPrimary, glow));
+            switchTrack.shadow(8.0f * k, 0.0f, 0.0f, ColorMath.multiplyAlpha(Theme.current.flowMid(), glow));
         }
         switchTrack.render(g);
 
         float knob = 11.0f * k;
-        float knobX = switchX + 2.0f * k + (switchW - knob - 4.0f * k) * tog;
+        float stretch = 4.0f * tog * (1.0f - tog) * 4.5f * k;
+        float knobW = knob + stretch;
+        float knobX = switchX + 2.0f * k + (switchW - knobW - 4.0f * k) * tog;
         float knobY = switchY + 2.0f * k;
-        int knobColor = ColorMath.lerp(0xFF969CA8, 0xFFFFFFFF, tog);
-        Draw.rect(g, knobX, knobY, knob, knob, knob / 2.0f, ColorMath.multiplyAlpha(knobColor, ap));
-        String desc = module.getDescription();
-        float maxDescW = colW - 24.0f * k;
-        float descW = MsdfFonts.SF_MEDIUM.width(desc, 8.2f * k);
-        if (descW > maxDescW) {
-            while (!desc.isEmpty() && MsdfFonts.SF_MEDIUM.width(desc + "...", 8.2f * k) > maxDescW) {
-                desc = desc.substring(0, desc.length() - 1);
-            }
-            desc = desc + "...";
-        }
+        int knobColor = ColorMath.lerp(ColorUtil.rgb(150, 156, 168), ColorUtil.WHITE, tog);
+        Draw.rect(g, knobX, knobY, knobW, knob, knob / 2.0f, ColorMath.multiplyAlpha(knobColor, ap));
+        String desc = GuiStyle.truncate(MsdfFonts.SF_MEDIUM, module.getDisplayDescription(), 8.2f * k, colW - 24.0f * k);
         float descY = drawCy + (ClickGuiScreen.compact ? 27.0f : 28.0f) * k;
-        Draw.text(g, MsdfFonts.SF_MEDIUM, desc, cx + 12.0f * k, descY, 8.2f * k, ColorMath.multiplyAlpha(0xFF758298, ap));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, desc, cx + 12.0f * k, descY, 8.2f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(117, 130, 152), ap));
         if (!ClickGuiScreen.compact) {
             float pillY = drawCy + 45.0f * k;
             float curPillX = cx + 12.0f * k;
@@ -165,29 +165,29 @@ public class ModuleCardRender {
                     if (!setting.isVisible() || shown >= 3) continue;
 
                     String pillText;
-                    int pillColor = 0xFF9CA3AF;
+                    int pillColor = ColorUtil.rgb(156, 163, 175);
                     if (setting instanceof BooleanSetting bs) {
-                        pillText = bs.getName() + ": " + (bs.get() ? Lang.tr("on") : Lang.tr("off"));
-                        pillColor = bs.get() ? accentPrimary : 0xFF64748B;
+                        pillText = bs.getDisplayName() + ": " + (bs.get() ? Lang.tr("on") : Lang.tr("off"));
+                        pillColor = bs.get() ? accentPrimary : ColorUtil.rgb(100, 116, 139);
                     } else if (setting instanceof ModeSetting ms) {
-                        pillText = ms.get();
+                        pillText = ms.getModeDisplayName(ms.get());
                         pillColor = accentPrimary;
                     } else if (setting instanceof NumberSetting ns) {
-                        pillText = ns.getName() + ": " + ns.getFormattedValue();
-                        pillColor = 0xFFCBD5E1;
+                        pillText = ns.getDisplayName() + ": " + ns.getFormattedValue();
+                        pillColor = ColorUtil.rgb(203, 213, 225);
                     } else if (setting instanceof ColorSetting cs) {
                         pillText = cs.toHex();
                         pillColor = cs.get();
                     } else {
-                        pillText = setting.getName();
+                        pillText = setting.getDisplayName();
                     }
 
                     float ptw = MsdfFonts.SF_MEDIUM.width(pillText, 7.5f * k);
                     float pillW = ptw + 10.0f * k;
                     if (curPillX + pillW - (cx + 12.0f * k) > maxPillsW) break;
 
-                    Draw.rect(g, curPillX, pillY, pillW, 14.0f * k, 4.0f * k, ColorMath.multiplyAlpha(0x18FFFFFF, ap));
-                    Draw.border(g, curPillX, pillY, pillW, 14.0f * k, 4.0f * k, 0.7f, ColorMath.multiplyAlpha(0x22FFFFFF, ap));
+                    Draw.rect(g, curPillX, pillY, pillW, 14.0f * k, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 24), ap));
+                    Draw.border(g, curPillX, pillY, pillW, 14.0f * k, 4.0f * k, 0.7f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 34), ap));
                     Draw.text(g, MsdfFonts.SF_MEDIUM, pillText, curPillX + 5.0f * k, pillY + 3.0f * k, 7.5f * k, ColorMath.multiplyAlpha(pillColor, ap));
 
                     curPillX += pillW + 5.0f * k;
@@ -197,8 +197,8 @@ public class ModuleCardRender {
                 String catText = module.getCategory().getDisplayName();
                 float ctw = MsdfFonts.SF_MEDIUM.width(catText, 7.5f * k);
                 float pillW = ctw + 10.0f * k;
-                Draw.rect(g, curPillX, pillY, pillW, 14.0f * k, 4.0f * k, ColorMath.multiplyAlpha(0x10FFFFFF, ap));
-                Draw.text(g, MsdfFonts.SF_MEDIUM, catText, curPillX + 5.0f * k, pillY + 3.0f * k, 7.5f * k, ColorMath.multiplyAlpha(0xFF64748B, ap));
+                Draw.rect(g, curPillX, pillY, pillW, 14.0f * k, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 16), ap));
+                Draw.text(g, MsdfFonts.SF_MEDIUM, catText, curPillX + 5.0f * k, pillY + 3.0f * k, 7.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), ap));
             }
         }
     }

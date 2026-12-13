@@ -1,10 +1,10 @@
 package dev.render4u.render.display.batch;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -99,7 +99,7 @@ public final class DisplayBatcher {
         if (x1 <= 0 || y1 <= 0 || x0 >= viewportWidth || y0 >= viewportHeight) {
             return;
         }
-        RenderPipeline pipeline = element.pipeline();
+        GuiPipeline pipeline = element.pipeline();
         TextureSetup textureSetup = element.textureSetup();
         ScreenRectangle scissor = element.scissorArea();
         BatchRenderState target = null;
@@ -127,7 +127,7 @@ public final class DisplayBatcher {
         return snapshot;
     }
 
-    private static BatchRenderState acquire(RenderPipeline pipeline, TextureSetup textureSetup, @Nullable ScreenRectangle scissor) {
+    private static BatchRenderState acquire(GuiPipeline pipeline, TextureSetup textureSetup, @Nullable ScreenRectangle scissor) {
         BatchRenderState batch = POOL.isEmpty() ? new BatchRenderState() : POOL.removeLast();
         batch.open(pipeline, textureSetup, scissor);
         LEASED.add(batch);

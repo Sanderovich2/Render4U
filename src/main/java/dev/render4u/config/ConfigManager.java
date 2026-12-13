@@ -13,30 +13,50 @@ import dev.render4u.module.ModuleManager;
 import dev.render4u.module.setting.*;
 import dev.render4u.theme.Theme;
 import dev.render4u.util.Lang;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.Minecraft;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class ConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private static final String FOLDER_NAME = Constants.getModId();
     private static final String CONFIG_FILE = "config.json";
+    private static volatile boolean onboardingCompleted = false;
+    private static volatile Path cachedDir = null;
 
     private ConfigManager() {
     }
 
+    public static boolean isOnboardingCompleted() {
+        return onboardingCompleted;
+    }
+
+    public static void setOnboardingCompleted(boolean completed) {
+        onboardingCompleted = completed;
+    }
+
     public static Path getDir() {
         try {
-            if (Minecraft.getInstance() != null && Minecraft.getInstance().gameDirectory != null) {
-                return Minecraft.getInstance().gameDirectory.toPath().resolve(FOLDER_NAME);
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.gameDirectory != null) {
+                Path dir = mc.gameDirectory.toPath().toAbsolutePath().normalize().resolve(FOLDER_NAME);
+                cachedDir = dir;
+                return dir;
             }
         } catch (Exception ignored) {
         }
-        return Path.of(FOLDER_NAME);
+        if (cachedDir != null) {
+            return cachedDir;
+        }
+        return Path.of(FOLDER_NAME).toAbsolutePath().normalize();
     }
 
     public static Path getConfigFile() {
@@ -50,7 +70,7 @@ public final class ConfigManager {
         }
 
         try {
-            String json = Files.readString(path);
+            String json = Files.readString(path, StandardCharsets.UTF_8);
             JsonObject root = GSON.fromJson(json, JsonObject.class);
             if (root == null) return;
             if (root.has("uiScale") && root.get("uiScale").isJsonPrimitive()) {
@@ -59,9 +79,8 @@ public final class ConfigManager {
             if (root.has("compact") && root.get("compact").isJsonPrimitive()) {
                 ClickGuiScreen.compact = root.get("compact").getAsBoolean();
             }
-            if (root.has("theme") && root.get("theme").isJsonPrimitive()) {
-                String themeName = root.get("theme").getAsString();
-                Theme.current = Theme.find(themeName);
+            if (root.has("onboardingCompleted") && root.get("onboardingCompleted").isJsonPrimitive()) {
+                onboardingCompleted = root.get("onboardingCompleted").getAsBoolean();
             }
             if (root.has("language") && root.get("language").isJsonPrimitive()) {
                 String langName = root.get("language").getAsString();
@@ -71,6 +90,28 @@ public final class ConfigManager {
                         break;
                     }
                 }
+            }
+            List<Theme> customThemes = new ArrayList<>();
+            if (root.has("customThemes") && root.get("customThemes").isJsonArray()) {
+                for (JsonElement el : root.getAsJsonArray("customThemes")) {
+                    if (!el.isJsonObject()) continue;
+                    JsonObject obj = el.getAsJsonObject();
+                    try {
+                        String id = obj.has("id") ? obj.get("id").getAsString() : "";
+                        String name = obj.has("name") ? obj.get("name").getAsString() : id;
+                        int firstColor = readThemeColor(obj, "firstColor", Theme.DEFAULT_THEME.getFirstColor());
+                        int secondColor = readThemeColor(obj, "secondColor", firstColor);
+                        customThemes.add(new Theme(id, name, null, firstColor, secondColor,
+                                Theme.formatHexDescription(firstColor, secondColor), true));
+                    } catch (Exception e) {
+                        Render4U.LOGGER.warn("Failed to parse custom theme entry", e);
+                    }
+                }
+            }
+            Theme.setCustomThemes(customThemes);
+            if (root.has("theme") && root.get("theme").isJsonPrimitive()) {
+                String themeName = root.get("theme").getAsString();
+                Theme.setCurrent(Theme.find(themeName));
             }
             if (root.has("dragOffsets") && root.get("dragOffsets").isJsonObject()) {
                 dev.render4u.render.drag.DragManager.INSTANCE.fromJson(root.getAsJsonObject("dragOffsets"));
@@ -123,6 +164,14 @@ public final class ConfigManager {
                                         }
                                     }
                                     mms.set(selected);
+                                } else if (setting instanceof OrderSetting os && el.isJsonArray()) {
+                                    List<String> order = new ArrayList<>();
+                                    for (JsonElement item : el.getAsJsonArray()) {
+                                        if (item.isJsonPrimitive()) {
+                                            order.add(item.getAsString());
+                                        }
+                                    }
+                                    os.set(order);
                                 }
                             } catch (Exception e) {
                                 Render4U.LOGGER.warn("Failed to load setting {} for module {}", setting.getName(), module.getName(), e);
@@ -142,9 +191,21 @@ public final class ConfigManager {
             JsonObject root = new JsonObject();
             root.addProperty("uiScale", ClickGuiScreen.uiScale);
             root.addProperty("compact", ClickGuiScreen.compact);
+            root.addProperty("onboardingCompleted", onboardingCompleted);
             if (Theme.current != null) {
                 root.addProperty("theme", Theme.current.getId() != null ? Theme.current.getId() : Theme.current.getRawName());
             }
+            List<Theme> customThemes = Theme.getCustomThemes();
+            JsonArray themesArr = new JsonArray();
+            for (Theme t : customThemes) {
+                JsonObject tObj = new JsonObject();
+                tObj.addProperty("id", t.getId());
+                tObj.addProperty("name", t.getRawName());
+                tObj.addProperty("firstColor", ColorUtil.toRgbHex(t.getFirstColor()));
+                tObj.addProperty("secondColor", ColorUtil.toRgbHex(t.getSecondColor()));
+                themesArr.add(tObj);
+            }
+            root.add("customThemes", themesArr);
             if (Lang.current != null) {
                 root.addProperty("language", Lang.current.name());
             }
@@ -175,6 +236,12 @@ public final class ConfigManager {
                             arr.add(val);
                         }
                         setObj.add(mms.getName(), arr);
+                    } else if (setting instanceof OrderSetting os) {
+                        JsonArray arr = new JsonArray();
+                        for (String val : os.get()) {
+                            arr.add(val);
+                        }
+                        setObj.add(os.getName(), arr);
                     }
                 }
                 modObj.add("settings", setObj);
@@ -189,7 +256,7 @@ public final class ConfigManager {
 
             Path path = getConfigFile();
             Path tempPath = dir.resolve(CONFIG_FILE + ".tmp");
-            Files.writeString(tempPath, GSON.toJson(root));
+            Files.writeString(tempPath, GSON.toJson(root), StandardCharsets.UTF_8);
             try {
                 Files.move(tempPath, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (Exception atomicNotSupported) {
@@ -198,5 +265,16 @@ public final class ConfigManager {
         } catch (Exception e) {
             Render4U.LOGGER.error("Failed to save config", e);
         }
+    }
+
+    private static int readThemeColor(JsonObject obj, String key, int fallback) {
+        if (!obj.has(key) || !obj.get(key).isJsonPrimitive()) {
+            return fallback;
+        }
+        var prim = obj.getAsJsonPrimitive(key);
+        if (prim.isNumber()) {
+            return ColorUtil.opaque(prim.getAsInt());
+        }
+        return ColorUtil.parseHex(prim.getAsString());
     }
 }

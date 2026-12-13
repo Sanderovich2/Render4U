@@ -9,12 +9,15 @@ import net.minecraft.client.renderer.ShaderManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ShaderManager.class)
 public abstract class ShaderManagerMixin {
-    private static final Logger LOGGER = LoggerFactory.getLogger("Render4U/ShaderManager");
-    private static boolean warnedSubmitFailure;
+    @Unique
+    private static final Logger RENDER4U_LOGGER = LoggerFactory.getLogger("Render4U/ShaderManager");
+    @Unique
+    private static boolean render4u$warnedSubmitFailure;
 
     @WrapOperation(
         method = "apply",
@@ -25,9 +28,9 @@ public abstract class ShaderManagerMixin {
             try {
                 RenderSystem.getDevice().createCommandEncoder().submit();
             } catch (Throwable t) {
-                if (!warnedSubmitFailure) {
-                    warnedSubmitFailure = true;
-                    LOGGER.warn("Failed to submit command encoder before pipeline clear", t);
+                if (!render4u$warnedSubmitFailure) {
+                    render4u$warnedSubmitFailure = true;
+                    RENDER4U_LOGGER.warn("Failed to submit command encoder before pipeline clear", t);
                 }
             }
         }

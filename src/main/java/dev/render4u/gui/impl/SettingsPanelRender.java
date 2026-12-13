@@ -2,12 +2,15 @@ package dev.render4u.gui.impl;
 
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.Module;
 import dev.render4u.module.setting.*;
 import dev.render4u.render.display.Draw;
 import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
+import dev.render4u.util.animation.AnimUtil;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -26,6 +29,7 @@ public class SettingsPanelRender {
     private final ColorSettingRender colorRender;
     private final KeybindSettingRender keybindRender;
     private final StringSettingRender stringRender;
+    private final OrderSettingRender orderRender;
 
     private Module currentModule = null;
     private Module closingModule = null;
@@ -41,6 +45,7 @@ public class SettingsPanelRender {
         this.colorRender = new ColorSettingRender(gui);
         this.keybindRender = new KeybindSettingRender(gui);
         this.stringRender = new StringSettingRender(gui);
+        this.orderRender = new OrderSettingRender(gui);
 
         renders.put(BooleanSetting.class, booleanRender);
         renders.put(NumberSetting.class, numberRender);
@@ -49,6 +54,7 @@ public class SettingsPanelRender {
         renders.put(ColorSetting.class, colorRender);
         renders.put(KeybindSetting.class, keybindRender);
         renders.put(StringSetting.class, stringRender);
+        renders.put(OrderSetting.class, orderRender);
     }
 
     public Module getCurrentModule() {
@@ -61,6 +67,7 @@ public class SettingsPanelRender {
         this.scrollOffset = 0.0f;
         this.targetScroll = 0.0f;
         this.colorRender.close();
+        this.orderRender.clearDrag();
     }
 
     public void close() {
@@ -69,6 +76,7 @@ public class SettingsPanelRender {
         }
         this.currentModule = null;
         this.colorRender.close();
+        this.orderRender.clearDrag();
         this.keybindRender.clearBinding();
         this.stringRender.clearFocus();
         this.numberRender.clearEditing();
@@ -136,13 +144,13 @@ public class SettingsPanelRender {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollY, float k, float screenW, float screenH) {
         if (currentModule == null) return false;
 
-        float panelW = 240.0f * k;
+        float panelW = GuiStyle.MODAL_WIDTH * k;
         float panelH = computePanelHeight(currentModule, k, screenH);
         float panelX = (screenW - panelW) / 2.0f;
         float panelY = (screenH - panelH) / 2.0f;
 
         if (mouseX >= panelX && mouseX <= panelX + panelW && mouseY >= panelY && mouseY <= panelY + panelH) {
-            targetScroll -= (float) scrollY * 26.0f;
+            targetScroll -= (float) scrollY * GuiStyle.SCROLL_STEP;
             targetScroll = Math.max(0.0f, targetScroll);
             return true;
         }
@@ -150,7 +158,7 @@ public class SettingsPanelRender {
     }
 
     public void render(GuiGraphicsExtractor g, float k, float screenW, float screenH, float winAlpha, float mx, float my, float dt) {
-        float anim = gui.animValue("settings_panel_open", currentModule != null ? 1.0f : 0.0f, dt, 18.0f);
+        float anim = gui.animValue("settings_panel_open", currentModule != null ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_PANEL);
         if (anim <= 0.01f || winAlpha <= 0.005f) {
             closingModule = null;
             return;
@@ -158,41 +166,30 @@ public class SettingsPanelRender {
         Module mod = currentModule != null ? currentModule : closingModule;
         if (mod == null) return;
 
-        float easeA = ClickGuiScreen.easeOutCubic(anim) * winAlpha;
-        float scaleM = 0.95f + 0.05f * easeA;
+        float easeA = AnimUtil.easeOutCubic(anim) * winAlpha;
+        float springM = AnimUtil.easeOutBack(anim);
+        float scaleM = 0.92f + 0.08f * springM;
 
-        float scrollFactor = 1.0f - (float) Math.exp(-16.0 * dt);
-        scrollOffset += (targetScroll - scrollOffset) * scrollFactor;
+        scrollOffset = AnimUtil.approach(scrollOffset, targetScroll, dt, 16.0f, 0.05f);
 
-        float panelW = 240.0f * k * scaleM;
+        float panelW = GuiStyle.MODAL_WIDTH * k * scaleM;
         float panelH = computePanelHeight(mod, k, screenH) * scaleM;
         float panelX = (screenW - panelW) / 2.0f;
         float slide = (1.0f - easeA) * 14.0f * k;
         float panelY = (screenH - panelH) / 2.0f + slide;
-        Draw.rect(g, 0, 0, screenW, screenH, 0, ColorMath.multiplyAlpha(0x60000000, easeA));
-        DrawRect.create()
-                .bounds(panelX, panelY, panelW, panelH)
-                .rounding(14.0f * k)
-                .bg(0xF6111420)
-                .shadow(28.0f * k, 0.0f, 8.0f * k, 0xDD000000)
-                .outline(1.0f, 0x2A3548)
-                .alpha(easeA)
-                .render(g);
-        String title = mod.getName();
+        GuiStyle.drawModalBackdrop(g, screenW, screenH, easeA);
+        GuiStyle.drawModalShell(g, panelX, panelY, panelW, panelH, k, easeA);
+        String title = mod.getDisplayName();
         float titleW = MsdfFonts.SF_BOLD.width(title, 12.0f * k);
-        Draw.text(g, MsdfFonts.SF_BOLD, title, panelX + (panelW - titleW) / 2.0f, panelY + 11.0f * k, 12.0f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, easeA));
+        Draw.text(g, MsdfFonts.SF_BOLD, title, panelX + (panelW - titleW) / 2.0f, panelY + 11.0f * k, 12.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, easeA));
         float closeSize = 18.0f * k;
         float closeX = panelX + panelW - 14.0f * k - closeSize;
         float closeY = panelY + 9.0f * k;
-        boolean closeHovered = (mx >= closeX && mx <= closeX + closeSize && my >= closeY && my <= closeY + closeSize);
-        int closeCol = ColorMath.multiplyAlpha(closeHovered ? 0xFFFFFFFF : 0xFF8892B0, easeA);
+        boolean closeHovered = GuiStyle.isHovered(closeX, closeY, closeSize, closeSize, mx, my);
+        int closeCol = ColorMath.multiplyAlpha(closeHovered ? ColorUtil.WHITE : ColorUtil.rgb(136, 146, 176), easeA);
 
-        float cx = closeX + closeSize / 2.0f;
-        float cy = closeY + closeSize / 2.0f;
-        float cr = 3.5f * k;
-        Draw.line(g, cx - cr, cy - cr, cx + cr, cy + cr, 1.4f * k, closeCol);
-        Draw.line(g, cx + cr, cy - cr, cx - cr, cy + cr, 1.4f * k, closeCol);
-        Draw.rect(g, panelX + 12.0f * k, panelY + 34.0f * k, panelW - 24.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(0x22FFFFFF, easeA));
+        GuiStyle.drawCloseCross(g, closeX + closeSize / 2.0f, closeY + closeSize / 2.0f, 3.5f * k, 1.4f * k, closeCol);
+        Draw.rect(g, panelX + 12.0f * k, panelY + 34.0f * k, panelW - 24.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 34), easeA));
         float clipTop = panelY + 36.0f * k;
         float clipBottom = panelY + panelH - 10.0f * k;
         g.enableScissor((int) panelX, (int) clipTop, (int) (panelX + panelW), (int) clipBottom);
@@ -222,7 +219,7 @@ public class SettingsPanelRender {
     public boolean mouseClicked(float mx, float my, int button, float k, float screenW, float screenH) {
         if (currentModule == null) return false;
 
-        float panelW = 240.0f * k;
+        float panelW = GuiStyle.MODAL_WIDTH * k;
         float panelH = computePanelHeight(currentModule, k, screenH);
         float panelX = (screenW - panelW) / 2.0f;
         float panelY = (screenH - panelH) / 2.0f;
@@ -259,7 +256,7 @@ public class SettingsPanelRender {
     public void mouseDragged(float mx, float my, float k, float screenW, float screenH) {
         if (currentModule == null) return;
 
-        float panelW = 240.0f * k;
+        float panelW = GuiStyle.MODAL_WIDTH * k;
         float panelH = computePanelHeight(currentModule, k, screenH);
         float panelX = (screenW - panelW) / 2.0f;
         float panelY = (screenH - panelH) / 2.0f;

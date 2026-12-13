@@ -16,14 +16,14 @@ import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.render.font.msdf.Text;
 import dev.render4u.render.font.msdf.TextAlign;
 import dev.render4u.render.font.ttf.TTFFont;
+import dev.render4u.theme.Theme;
 import dev.render4u.util.color.Color;
-import dev.render4u.util.color.ColorMath;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class Draw {
-    public static final int FLOW_MS = 2600;
+    public static final int FLOW_MS = Theme.FLOW_DURATION_MS;
 
     private Draw() {
     }
@@ -121,33 +121,16 @@ public final class Draw {
     }
 
     public static void flowH(GuiGraphicsExtractor g, float x, float y, float w, float h, float radius, int from, int to) {
-        float phase = phase();
-        int a = ColorMath.lerp(from, to, wave(phase));
-        int b = ColorMath.lerp(from, to, wave(phase + 0.5F));
-        RoundedRect.of(x, y, w, h).radius(radius).horizontalGradient(a, b).render(g);
+        RoundedRect.of(x, y, w, h).radius(radius).horizontalGradient(Theme.flowFirst(from, to), Theme.flowSecond(from, to)).render(g);
     }
 
     public static void flowV(GuiGraphicsExtractor g, float x, float y, float w, float h, float radius, int from, int to) {
-        float phase = phase();
-        int a = ColorMath.lerp(from, to, wave(phase));
-        int b = ColorMath.lerp(from, to, wave(phase + 0.5F));
-        RoundedRect.of(x, y, w, h).radius(radius).verticalGradient(a, b).render(g);
+        RoundedRect.of(x, y, w, h).radius(radius).verticalGradient(Theme.flowFirst(from, to), Theme.flowSecond(from, to)).render(g);
     }
 
     public static void flowBorderH(GuiGraphicsExtractor g, float x, float y, float w, float h, float radius,
                                    float thickness, int from, int to) {
-        float phase = phase();
-        int a = ColorMath.lerp(from, to, wave(phase));
-        int b = ColorMath.lerp(from, to, wave(phase + 0.5F));
-        Outline.of(x, y, w, h).radius(radius).thickness(thickness).horizontalGradient(a, b).render(g);
-    }
-
-    private static float phase() {
-        return (float) (System.currentTimeMillis() % FLOW_MS) / (float) FLOW_MS;
-    }
-
-    private static float wave(float value) {
-        return 0.5F - 0.5F * (float) Math.cos(value * (float) (Math.PI * 2.0));
+        Outline.of(x, y, w, h).radius(radius).thickness(thickness).horizontalGradient(Theme.flowFirst(from, to), Theme.flowSecond(from, to)).render(g);
     }
 
     public static void text(GuiGraphicsExtractor g, MsdfFont font, String text, float x, float y, float size, int color) {

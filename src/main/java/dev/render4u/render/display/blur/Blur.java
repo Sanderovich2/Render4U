@@ -1,15 +1,16 @@
 package dev.render4u.render.display.blur;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import dev.render4u.render.display.DisplayUtil;
 import dev.render4u.render.display.Pipelines;
 import dev.render4u.render.display.batch.DisplayBatcher;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import org.jspecify.annotations.Nullable;
@@ -140,7 +142,7 @@ public final class Blur extends RectBuilder<Blur> {
         }
 
         @Override
-        public RenderPipeline pipeline() {
+        public GuiPipeline pipeline() {
             return Pipelines.BLUR_PANEL;
         }
 
@@ -289,8 +291,8 @@ public final class Blur extends RectBuilder<Blur> {
             return;
         }
         GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
-        try (RenderPass renderPass = encoder.createRenderPass(() -> "Blur " + pipeline.getLocation().getPath(), target.getColorTextureView(), Optional.empty())) {
-            renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
+        try (RenderPass renderPass = encoder.createRenderPass(() -> "Blur " + pipeline.getLocation().getPath(), RenderPassLayouts.COLOR_ONLY, target.getColorTextureView(), Optional.empty())) {
+            renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, renderPass.activeSubpass()));
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.enableScissor(SCISSOR[0], SCISSOR[1], SCISSOR[2], SCISSOR[3]);
             renderPass.setUniform("InSampler", source, sampler);

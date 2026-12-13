@@ -1,7 +1,6 @@
 package dev.render4u.mixin.render;
 
 import dev.render4u.render.display.DisplayUtil;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -19,7 +18,7 @@ public abstract class HudMixin {
     private Minecraft minecraft;
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void render4u$extractDisplay(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
+    private void render4u$extractDisplay(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (minecraft != null && minecraft.isGameLoadFinished() && minecraft.gameRenderer != null) {
             DisplayUtil.render(minecraft, minecraft.gameRenderer.gameRenderState());
         }

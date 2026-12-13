@@ -2,6 +2,7 @@ package dev.render4u.gui.impl;
 
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.setting.BooleanSetting;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.render.display.Draw;
@@ -9,6 +10,7 @@ import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.theme.Theme;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class BooleanSettingRender extends SettingRender {
@@ -26,12 +28,12 @@ public class BooleanSettingRender extends SettingRender {
         BooleanSetting bs = (BooleanSetting) s;
         float rh = 28.0f * k;
 
-        boolean hovered = (mx >= x && mx <= x + w && my >= y && my <= y + rh);
-        float hv = gui.animValue("bshov_" + bs.getName(), hovered ? 1.0f : 0.0f, dt, 14.0f);
-        float tog = gui.animValue("bstog_" + bs.getName(), bs.isEnabled() ? 1.0f : 0.0f, dt, 16.0f);
+        boolean hovered = GuiStyle.isHovered(x, y, w, rh, mx, my);
+        float hv = gui.animValue("bshov_" + bs.getName(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_UI);
+        float tog = gui.animValue("bstog_" + bs.getName(), bs.isEnabled() ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int boxBg = ColorMath.lerp(0x40141824, 0x661F2436, hv);
-        int boxBorder = ColorMath.lerp(0x18FFFFFF, 0x35FFFFFF, hv);
+        int boxBg = ColorMath.lerp(ColorUtil.rgba(20, 24, 36, 64), ColorUtil.rgba(31, 36, 54, 102), hv);
+        int boxBorder = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 24), ColorUtil.rgba(255, 255, 255, 53), hv);
         DrawRect.create()
                 .bounds(x, y, w, rh)
                 .rounding(7.0f * k)
@@ -41,32 +43,36 @@ public class BooleanSettingRender extends SettingRender {
                 .render(g);
 
         float fontSize = 10.0f * k;
-        int textCol = ColorMath.lerp(0xFFCBD5E1, 0xFFFFFFFF, hv);
-        Draw.text(g, MsdfFonts.SF_MEDIUM, bs.getName(), x + 10.0f * k, y + (rh - fontSize) / 2.0f, fontSize, ColorMath.multiplyAlpha(textCol, a));
+        int textCol = ColorMath.lerp(ColorUtil.rgb(203, 213, 225), ColorUtil.WHITE, hv);
+        Draw.text(g, MsdfFonts.SF_MEDIUM, bs.getDisplayName(), x + (10.0f + 1.8f * hv) * k, y + (rh - fontSize) / 2.0f, fontSize, ColorMath.multiplyAlpha(textCol, a));
 
         float sw = 28.0f * k;
         float sh = 15.0f * k;
         float sx = x + w - 10.0f * k - sw;
         float sy = y + (rh - sh) / 2.0f;
 
-        int accent = Theme.current.getFirstColor();
-        int toggleOff = 0xFF0C0F16;
-        int trackBg = ColorMath.lerp(toggleOff, accent, tog);
-        int trackBorder = ColorMath.lerp(0x22FFFFFF, 0x00FFFFFF, tog);
+        int accent = Theme.current.flowFirst();
+        int accentSecond = Theme.current.flowSecond();
+        int toggleOff = ColorUtil.rgb(12, 15, 22);
+        int trackLeft = ColorMath.lerp(toggleOff, accent, tog);
+        int trackRight = ColorMath.lerp(toggleOff, accentSecond, tog);
+        int trackBorder = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 34), ColorUtil.TRANSPARENT_WHITE, tog);
 
         DrawRect.create()
                 .bounds(sx, sy, sw, sh)
                 .rounding(sh / 2.0f)
-                .bg(trackBg)
+                .bgGradientH(trackLeft, trackRight)
                 .outline(1.0f, trackBorder)
                 .alpha(a)
                 .render(g);
 
         float knob = 11.0f * k;
-        float knobX = sx + 2.0f * k + (sw - knob - 4.0f * k) * tog;
+        float stretch = 4.0f * tog * (1.0f - tog) * 4.5f * k;
+        float knobW = knob + stretch;
+        float knobX = sx + 2.0f * k + (sw - knobW - 4.0f * k) * tog;
         float knobY = sy + 2.0f * k;
-        int knobCol = ColorMath.lerp(0xFF969CA8, 0xFFFFFFFF, tog);
-        Draw.rect(g, knobX, knobY, knob, knob, knob / 2.0f, ColorMath.multiplyAlpha(knobCol, a));
+        int knobCol = ColorMath.lerp(ColorUtil.rgb(150, 156, 168), ColorUtil.WHITE, tog);
+        Draw.rect(g, knobX, knobY, knobW, knob, knob / 2.0f, ColorMath.multiplyAlpha(knobCol, a));
     }
 
     @Override

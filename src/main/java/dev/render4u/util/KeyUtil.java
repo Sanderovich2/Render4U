@@ -1,6 +1,7 @@
 package dev.render4u.util;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.Minecraft;
 
 import java.util.Locale;
 
@@ -62,7 +63,30 @@ public final class KeyUtil {
     public static boolean isKeyMatch(int targetKey, int eventKey, int eventScancode) {
         if (targetKey <= 0 || targetKey == InputConstants.UNKNOWN.getValue()) return false;
         if (targetKey == eventKey || targetKey == eventScancode) return true;
-        return (targetKey == 344 || targetKey == 229) && (eventKey == 344 || eventScancode == 229)
-            || (targetKey == 340 || targetKey == 225) && (eventKey == 340 || eventScancode == 225);
+        return (targetKey == InputConstants.KEY_RSHIFT || targetKey == 229) && (eventKey == InputConstants.KEY_RSHIFT || eventScancode == 229)
+            || (targetKey == InputConstants.KEY_LSHIFT || targetKey == 225) && (eventKey == InputConstants.KEY_LSHIFT || eventScancode == 225);
+    }
+
+    public static String getClipboard() {
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.keyboardHandler != null) {
+                String clip = mc.keyboardHandler.getClipboard();
+                return clip != null ? clip : "";
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    public static void setClipboard(String text) {
+        if (text == null || text.isEmpty()) return;
+        try {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc != null && mc.keyboardHandler != null) {
+                mc.keyboardHandler.setClipboard(text);
+            }
+        } catch (Exception ignored) {
+        }
     }
 }

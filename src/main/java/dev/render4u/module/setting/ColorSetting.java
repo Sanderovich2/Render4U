@@ -1,5 +1,7 @@
 package dev.render4u.module.setting;
 
+import dev.render4u.util.color.ColorUtil;
+
 import java.awt.Color;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -95,10 +97,9 @@ public class ColorSetting extends Setting<Integer> {
         cachedHue = Math.max(0.0f, Math.min(1.0f, hue));
         cachedSat = Math.max(0.0f, Math.min(1.0f, saturation));
         cachedBri = Math.max(0.0f, Math.min(1.0f, brightness));
-        int rgb = Color.HSBtoRGB(cachedHue, cachedSat, cachedBri) & 0x00FFFFFF;
-        int a = Math.round(Math.max(0.0f, Math.min(1.0f, alpha)) * 255.0f);
+        int argb = ColorUtil.hsb(cachedHue, cachedSat, cachedBri, alpha);
         settingFromHsb = true;
-        set((a << 24) | rgb);
+        set(argb);
         settingFromHsb = false;
     }
 

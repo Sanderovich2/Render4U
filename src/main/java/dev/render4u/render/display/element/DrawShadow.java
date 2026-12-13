@@ -1,6 +1,7 @@
 package dev.render4u.render.display.element;
 
 import dev.render4u.render.display.shape.Shadow;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class DrawShadow {
@@ -9,7 +10,7 @@ public class DrawShadow {
     public float offsetY = 0.0F;
     public float spread = 0.0F;
     public float strength = 1.0F;
-    public int color = 0x80000000;
+    public int color = ColorUtil.rgba(0, 0, 0, 128);
     public boolean enabled = true;
 
     public DrawShadow() {

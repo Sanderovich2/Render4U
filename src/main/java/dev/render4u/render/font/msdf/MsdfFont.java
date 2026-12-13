@@ -36,7 +36,7 @@ public final class MsdfFont {
     }
 
     public GpuTextureView textureView() {
-        return Minecraft.getInstance().getTextureManager().getTexture(texture).getTextureView();
+        return Minecraft.getInstance().getTextureManager().getTexture(texture).textureView();
     }
 
     public @Nullable Glyph glyph(int codePoint) {

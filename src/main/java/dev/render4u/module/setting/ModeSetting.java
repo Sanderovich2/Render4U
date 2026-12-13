@@ -1,11 +1,16 @@
 package dev.render4u.module.setting;
 
+import dev.render4u.util.Lang;
+
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public class ModeSetting extends Setting<String> {
     private final List<String> modes;
+    private final Map<String, String> modeTranslationKeys = new HashMap<>();
 
     public ModeSetting(String name, String defaultValue, List<String> modes, String description, Supplier<Boolean> visibility) {
         super(name, defaultValue, description, visibility);
@@ -29,6 +34,21 @@ public class ModeSetting extends Setting<String> {
 
     public List<String> getModes() {
         return modes;
+    }
+
+    public ModeSetting withModeTranslation(String mode, String translationKey) {
+        if (mode != null && translationKey != null) {
+            modeTranslationKeys.put(mode, translationKey);
+        }
+        return this;
+    }
+
+    public String getModeDisplayName(String mode) {
+        String key = modeTranslationKeys.get(mode);
+        if (key != null && Lang.has(key)) {
+            return Lang.tr(key);
+        }
+        return mode;
     }
 
     public boolean is(String mode) {

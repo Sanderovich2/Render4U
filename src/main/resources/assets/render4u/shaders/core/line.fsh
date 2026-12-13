@@ -16,7 +16,8 @@ void main() {
     float t = localPos.x + halfSize.x - radius - PADDING;
     vec2 dv = vec2(max(max(-t, t - extent), 0.0), localPos.y);
     float d = length(dv) - radius;
-    float coverage = clamp(0.5 - d / max(fwidth(d), 1e-4), 0.0, 1.0);
+    float aa = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
+    float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
     float a = vertexColor.a * coverage;
     if (a <= 0.0) {
         discard;

@@ -50,7 +50,7 @@ void main() {
     float r = cornerRadius();
     vec2 q = abs(localPos) - halfSize + r;
     float d = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
-    float aa = max(fwidth(d), 1e-4);
+    float aa = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);
     float coverage = clamp(0.5 - d / aa, 0.0, 1.0);
     float a = coverage * opacity();
     if (a <= 0.0) {

@@ -52,7 +52,7 @@ public final class Textures {
                 width, height, 1, 1
         );
         CommandEncoder encoder = device.createCommandEncoder();
-        encoder.writeToTexture(texture, level0);
+        level0.writeToGpuTexture(encoder, texture);
         level0.close();
         return device.createTextureView(texture);
     }

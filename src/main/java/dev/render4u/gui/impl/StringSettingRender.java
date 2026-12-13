@@ -3,14 +3,16 @@ package dev.render4u.gui.impl;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.module.setting.StringSetting;
 import dev.render4u.render.display.Draw;
 import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.theme.Theme;
+import dev.render4u.util.KeyUtil;
 import dev.render4u.util.color.ColorMath;
-import net.minecraft.client.Minecraft;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -29,6 +31,7 @@ public class StringSettingRender extends SettingRender {
     public void clearFocus() {
         if (focusedSetting != null) {
             focusedSetting = null;
+            gui.setTextInputActive(false);
             ConfigManager.save();
         }
     }
@@ -47,21 +50,24 @@ public class StringSettingRender extends SettingRender {
         float boxH = 18.0f * k;
         float boxY = y + labelH + 2.0f * k;
 
-        int accent = Theme.current.getFirstColor();
+        int accent = Theme.current.flowFirst();
+        int accentSecond = Theme.current.flowSecond();
 
-        Draw.text(g, MsdfFonts.SF_MEDIUM, ss.getName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(0xFFE2E8F0, a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, ss.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
 
-        boolean hovered = (mx >= x && mx <= x + w && my >= boxY && my <= boxY + boxH);
-        float hov = gui.animValue("str_hov_" + ss.getName(), (hovered || focused) ? 1.0f : 0.0f, dt, 16.0f);
+        boolean hovered = GuiStyle.isHovered(x, boxY, w, boxH, mx, my);
+        float hov = gui.animValue("str_hov_" + ss.getName(), (hovered || focused) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int bgCol = ColorMath.lerp(0xFF141724, 0xFF1A1F30, hov);
-        int borderCol = focused ? accent : ColorMath.lerp(0x30FFFFFF, ColorMath.multiplyAlpha(accent, 0.6f), hov);
+        int bgCol = ColorMath.lerp(ColorUtil.rgb(20, 23, 36), ColorUtil.rgb(26, 31, 48), hov);
+        int idleBorder = ColorUtil.rgba(255, 255, 255, 48);
+        int borderLeft = focused ? accent : ColorMath.lerp(idleBorder, ColorMath.multiplyAlpha(accent, 0.6f), hov);
+        int borderRight = focused ? accentSecond : ColorMath.lerp(idleBorder, ColorMath.multiplyAlpha(accentSecond, 0.6f), hov);
 
         DrawRect.create()
                 .bounds(x, boxY, w, boxH)
                 .rounding(4.0f * k)
                 .bg(bgCol)
-                .outline(1.0f * k, borderCol)
+                .outlineGradientH(1.0f * k, borderLeft, borderRight)
                 .alpha(a)
                 .render(g);
 
@@ -72,21 +78,21 @@ public class StringSettingRender extends SettingRender {
 
         if (val == null || val.isEmpty()) {
             if (focused) {
-                float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 180.0);
+                float pulse = GuiStyle.cursorPulseAlpha();
                 Draw.text(g, MsdfFonts.SF_MEDIUM, "|", x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(accent, pulse * a));
             } else {
                 String ph = ss.getPlaceholder().isEmpty() ? "..." : ss.getPlaceholder();
-                Draw.text(g, MsdfFonts.SF_MEDIUM, ph, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(0xFF64748B, a));
+                Draw.text(g, MsdfFonts.SF_MEDIUM, ph, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), a));
             }
         } else {
             String renderText = val;
             while (!renderText.isEmpty() && MsdfFonts.SF_MEDIUM.width(renderText, 9.0f * k) > maxTextW) {
                 renderText = renderText.substring(1);
             }
-            Draw.text(g, MsdfFonts.SF_MEDIUM, renderText, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, a));
+            Draw.text(g, MsdfFonts.SF_MEDIUM, renderText, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, a));
 
             if (focused) {
-                float pulse = 0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 180.0);
+                float pulse = GuiStyle.cursorPulseAlpha();
                 float curX = x + textPadX + MsdfFonts.SF_MEDIUM.width(renderText, 9.0f * k) + 1.0f * k;
                 Draw.text(g, MsdfFonts.SF_MEDIUM, "|", curX, textY, 9.0f * k, ColorMath.multiplyAlpha(accent, pulse * a));
             }
@@ -102,6 +108,7 @@ public class StringSettingRender extends SettingRender {
 
         if (mx >= x && mx <= x + w && my >= boxY && my <= boxY + boxH) {
             focusedSetting = ss;
+            gui.setTextInputActive(true);
             return true;
         } else if (focusedSetting == ss) {
             clearFocus();
@@ -130,12 +137,12 @@ public class StringSettingRender extends SettingRender {
         if (focusedSetting == null) return false;
         int key = event.key();
 
-        if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN) {
+        if (key == InputConstants.KEY_ESCAPE || key == InputConstants.KEY_RETURN || event.keycode() == InputConstants.KEYCODE_RETURN) {
             clearFocus();
             return true;
         }
 
-        if (key == InputConstants.KEY_BACKSPACE) {
+        if (key == InputConstants.KEY_BACKSPACE || event.keycode() == InputConstants.KEYCODE_BACKSPACE) {
             String cur = focusedSetting.get();
             if (cur != null && !cur.isEmpty()) {
                 focusedSetting.set(cur.substring(0, cur.length() - 1));
@@ -145,8 +152,8 @@ public class StringSettingRender extends SettingRender {
         }
 
         if (event.hasControlDown() && key == InputConstants.KEY_V) {
-            String clip = getClipboardString();
-            if (clip != null && !clip.isEmpty()) {
+            String clip = KeyUtil.getClipboard();
+            if (!clip.isEmpty()) {
                 String cur = focusedSetting.get();
                 if (cur == null) cur = "";
                 String combined = cur + clip;
@@ -162,32 +169,11 @@ public class StringSettingRender extends SettingRender {
         if (event.hasControlDown() && key == InputConstants.KEY_C) {
             String cur = focusedSetting.get();
             if (cur != null && !cur.isEmpty()) {
-                setClipboardString(cur);
+                KeyUtil.setClipboard(cur);
             }
             return true;
         }
 
         return false;
-    }
-
-    private String getClipboardString() {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.keyboardHandler != null) {
-                return mc.keyboardHandler.getClipboard();
-            }
-        } catch (Exception ignored) {
-        }
-        return "";
-    }
-
-    private void setClipboardString(String text) {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc != null && mc.keyboardHandler != null) {
-                mc.keyboardHandler.setClipboard(text);
-            }
-        } catch (Exception ignored) {
-        }
     }
 }

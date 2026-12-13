@@ -1,7 +1,9 @@
 package dev.render4u.render.display.image;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.render4u.Constants;
 import dev.render4u.render.display.Textures;
 import dev.render4u.render.display.batch.DisplayBatcher;
 import dev.render4u.render.display.shape.RoundedRect;
@@ -17,13 +19,14 @@ import java.util.function.Supplier;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
 public final class Image {
     private static final float MAX_RADIUS = 63.5F;
-    private static final Map<String, DynamicTexture> CUSTOM = new ConcurrentHashMap<>();
+    private static final Map<String, TextureResources> CUSTOM = new ConcurrentHashMap<>();
 
     private Identifier texture;
     private @Nullable Supplier<GpuTextureView> source;
@@ -57,7 +60,7 @@ public final class Image {
     }
 
     public static Image of(String path) {
-        return of(Identifier.fromNamespaceAndPath("render4u", path));
+        return of(Constants.id(path));
     }
 
     public static Image of(ImageAsset asset) {
@@ -112,11 +115,12 @@ public final class Image {
             image.close();
             return new Image(customId(key));
         }
-        DynamicTexture dynamicTexture = new DynamicTexture(() -> "Image_" + key, image);
-        if (CUSTOM.putIfAbsent(key, dynamicTexture) != null) {
-            dynamicTexture.close();
+        TextureResources resources = TextureResources.from2dImage(() -> "Image_" + key, image);
+        image.close();
+        if (CUSTOM.putIfAbsent(key, resources) != null) {
+            resources.close();
         } else {
-            Minecraft.getInstance().getTextureManager().register(customId(key), dynamicTexture);
+            Minecraft.getInstance().getTextureManager().registerProvider(customId(key), new ExternalTextureProvider(resources));
         }
         return new Image(customId(key));
     }
@@ -126,16 +130,17 @@ public final class Image {
     }
 
     public static void update(String name, NativeImage image) {
-        DynamicTexture dynamicTexture = CUSTOM.get(key(name));
-        if (dynamicTexture == null) {
+        TextureResources resources = CUSTOM.get(key(name));
+        if (resources == null) {
+            image.close();
             throw new IllegalStateException("Custom image not registered: " + name);
         }
-        dynamicTexture.setPixels(image);
-        dynamicTexture.upload();
+        image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), resources.texture());
+        image.close();
     }
 
     private static Identifier customId(String key) {
-        return Identifier.fromNamespaceAndPath("render4u", "custom/" + key);
+        return Constants.id("custom/" + key);
     }
 
     private static String key(String name) {
@@ -366,7 +371,7 @@ public final class Image {
         Identifier resource = id.getPath().endsWith(".png")
                 ? id
                 : Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath() + ".png");
-        return Minecraft.getInstance().getTextureManager().getTexture(resource).getTextureView();
+        return Minecraft.getInstance().getTextureManager().getTexture(resource).textureView();
     }
 
     public void render(GuiGraphicsExtractor graphics) {

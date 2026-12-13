@@ -2,12 +2,14 @@ package dev.render4u.gui.impl;
 
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.setting.MultiModeSetting;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.render.display.Draw;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.theme.Theme;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class MultiModeSettingRender extends SettingRender {
@@ -44,12 +46,13 @@ public class MultiModeSettingRender extends SettingRender {
         float labelH = 14.0f * k;
         float chipH = 18.0f * k;
         float gap = 5.0f * k;
-        Draw.text(g, MsdfFonts.SF_MEDIUM, mms.getName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(0xFFE2E8F0, a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, mms.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
 
         float curX = x;
         float curY = y + labelH + 4.0f * k;
 
-        int accent = Theme.current.getFirstColor();
+        int accent = Theme.current.flowFirst();
+        int accentSecond = Theme.current.flowSecond();
         for (String mode : mms.getModes()) {
             boolean isSel = mms.isSelected(mode);
             float tw = MsdfFonts.SF_SEMIBOLD.width(mode, 8.5f * k);
@@ -60,23 +63,22 @@ public class MultiModeSettingRender extends SettingRender {
                 curY += chipH + gap;
             }
 
-            boolean hovered = (mx >= curX && mx <= curX + chipW && my >= curY && my <= curY + chipH);
-            float hov = gui.animValue("mms_hov_" + mms.getName() + mode, hovered ? 1.0f : 0.0f, dt, 16.0f);
-            float sel = gui.animValue("mms_sel_" + mms.getName() + mode, isSel ? 1.0f : 0.0f, dt, 16.0f);
+            boolean hovered = GuiStyle.isHovered(curX, curY, chipW, chipH, mx, my);
+            float hov = gui.animValue("mms_hov_" + mms.getName() + mode, hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+            float sel = gui.animValue("mms_sel_" + mms.getName() + mode, isSel ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-            int chipBg = ColorMath.lerp(
-                    ColorMath.lerp(0xFF2D2A3B, 0xFF3D384F, hov),
-                    accent,
-                    sel
-            );
+            int baseBg = ColorMath.lerp(ColorUtil.rgb(45, 42, 59), ColorUtil.rgb(61, 56, 79), hov);
+            int chipLeft = ColorMath.lerp(baseBg, accent, sel);
+            int chipRight = ColorMath.lerp(baseBg, accentSecond, sel);
             int textCol = ColorMath.lerp(
-                    ColorMath.lerp(0xFFD1D5DB, 0xFFFFFFFF, hov),
-                    0xFF1B1333,
+                    ColorMath.lerp(ColorUtil.rgb(209, 213, 219), ColorUtil.WHITE, hov),
+                    ColorUtil.rgb(27, 19, 51),
                     sel
             );
 
-            Draw.rect(g, curX, curY, chipW, chipH, 5.0f * k, ColorMath.multiplyAlpha(chipBg, a));
-            Draw.text(g, isSel ? MsdfFonts.SF_SEMIBOLD : MsdfFonts.SF_MEDIUM, mode, curX + 7.0f * k, curY + 4.0f * k, 8.5f * k, ColorMath.multiplyAlpha(textCol, a));
+            float drawY = curY - (hov * 0.7f + sel * 0.6f) * k;
+            Draw.gradH(g, curX, drawY, chipW, chipH, GuiStyle.CONTROL_ROUNDING * k, ColorMath.multiplyAlpha(chipLeft, a), ColorMath.multiplyAlpha(chipRight, a));
+            Draw.text(g, isSel ? MsdfFonts.SF_SEMIBOLD : MsdfFonts.SF_MEDIUM, mode, curX + 7.0f * k, drawY + 4.0f * k, 8.5f * k, ColorMath.multiplyAlpha(textCol, a));
 
             curX += chipW + gap;
         }

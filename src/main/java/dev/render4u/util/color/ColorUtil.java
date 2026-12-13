@@ -1,6 +1,10 @@
 package dev.render4u.util.color;
 
 public final class ColorUtil {
+    public static final int WHITE = rgb(255, 255, 255);
+    public static final int BLACK = rgb(0, 0, 0);
+    public static final int TRANSPARENT = rgba(0, 0, 0, 0);
+    public static final int TRANSPARENT_WHITE = rgba(255, 255, 255, 0);
 
     private ColorUtil() {
     }
@@ -69,6 +73,18 @@ public final class ColorUtil {
 
     public static int rgba(int r, int g, int b, int a) {
         return ((a & 0xFF) << 24) | ((r & 0xFF) << 16) | ((g & 0xFF) << 8) | (b & 0xFF);
+    }
+
+    public static int rgba(int r, int g, int b, float a) {
+        return rgba(r, g, b, Math.round(Math.clamp(a, 0.0F, 1.0F) * 255.0F));
+    }
+
+    public static int opaque(int argb) {
+        return BLACK | (argb & 0x00FFFFFF);
+    }
+
+    public static int rgbOnly(int argb) {
+        return argb & 0x00FFFFFF;
     }
 
     public static int rgb(float r, float g, float b) {

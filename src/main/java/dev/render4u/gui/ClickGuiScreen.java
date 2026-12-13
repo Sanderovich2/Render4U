@@ -7,6 +7,7 @@ import dev.render4u.gui.impl.ModuleCardRender;
 import dev.render4u.gui.impl.ProfilePopupRender;
 import dev.render4u.gui.impl.SettingsPanelRender;
 import dev.render4u.gui.impl.SidebarRender;
+import dev.render4u.gui.impl.ThemeEditorRender;
 import dev.render4u.module.Category;
 import dev.render4u.module.Module;
 import dev.render4u.module.ModuleManager;
@@ -15,10 +16,13 @@ import dev.render4u.render.display.Draw;
 import dev.render4u.render.display.batch.DisplayBatcher;
 import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
+import dev.render4u.render.font.msdf.Text;
 import dev.render4u.theme.Theme;
 import dev.render4u.util.KeyUtil;
 import dev.render4u.util.Lang;
+import dev.render4u.util.animation.AnimUtil;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
@@ -73,6 +77,7 @@ public final class ClickGuiScreen extends Screen {
     private final ModuleCardRender moduleCardRender;
     private final SettingsPanelRender settingsPanelRender;
     private final ProfilePopupRender profilePopupRender;
+    private final ThemeEditorRender themeEditorRender;
 
     private final Map<String, Float> anims = new HashMap<>();
 
@@ -82,6 +87,7 @@ public final class ClickGuiScreen extends Screen {
         this.moduleCardRender = new ModuleCardRender(this);
         this.settingsPanelRender = new SettingsPanelRender(this);
         this.profilePopupRender = new ProfilePopupRender(this);
+        this.themeEditorRender = new ThemeEditorRender(this);
     }
 
     @Override
@@ -95,7 +101,7 @@ public final class ClickGuiScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
     }
 
     public boolean isBinding() {
@@ -144,19 +150,23 @@ public final class ClickGuiScreen extends Screen {
         this.targetScroll = 0.0f;
     }
 
-    public void setSearchFocused(boolean focused) {
-        if (this.searchFocused == focused) return;
-        this.searchFocused = focused;
+    public void setTextInputActive(boolean active) {
         try {
             if (minecraft != null && minecraft.textInputManager() != null) {
-                if (focused) {
+                if (active) {
                     minecraft.textInputManager().startTextInput(this);
                 } else {
-                    minecraft.textInputManager().stopTextInput();
+                    minecraft.textInputManager().stopTextInput(this);
                 }
             }
         } catch (Exception ignored) {
         }
+    }
+
+    public void setSearchFocused(boolean focused) {
+        if (this.searchFocused == focused) return;
+        this.searchFocused = focused;
+        setTextInputActive(focused);
     }
 
     @Override
@@ -168,6 +178,7 @@ public final class ClickGuiScreen extends Screen {
             profilePopupOpen = false;
             profilePopupRender.mouseReleased();
             settingsPanelRender.close();
+            themeEditorRender.close();
             ConfigManager.save();
             return;
         }
@@ -175,7 +186,16 @@ public final class ClickGuiScreen extends Screen {
         if (mod != null && mod.isEnabled()) {
             mod.setEnabled(false);
         }
+        ConfigManager.save();
         super.onClose();
+    }
+
+    @Override
+    public void removed() {
+        setSearchFocused(false);
+        themeEditorRender.close();
+        ConfigManager.save();
+        super.removed();
     }
 
     public float getScale() {
@@ -199,44 +219,32 @@ public final class ClickGuiScreen extends Screen {
     }
 
     public float animValue(String key, float target, float dt, float speed) {
-        float v = anims.getOrDefault(key, 0.0f);
-        float factor = 1.0f - (float) Math.exp(-speed * dt);
-        v += (target - v) * Math.max(0.0f, Math.min(1.0f, factor));
-        if (Math.abs(v - target) < 0.0005f) v = target;
-        anims.put(key, v);
-        return v;
+        return AnimUtil.track(anims, key, target, dt, speed);
     }
 
     public float animValue(String key, float target, float dt) {
-        return animValue(key, target, dt, 15.0f);
+        return AnimUtil.track(anims, key, target, dt, AnimUtil.DEFAULT_SPEED);
     }
 
     public static float easeOutCubic(float x) {
-        return 1.0f - (float) Math.pow(1.0f - Math.max(0.0f, Math.min(1.0f, x)), 3);
+        return AnimUtil.easeOutCubic(x);
+    }
+
+    public static float easeOutBack(float x) {
+        return AnimUtil.easeOutBack(x);
     }
 
     public static float appear(float t, int index) {
-        float delay = Math.min(index, 16) * 0.022f;
-        float progress = Math.max(0.0f, Math.min(1.0f, (t - delay) / 0.24f));
-        return easeOutCubic(progress);
-    }
-
-    public String getCategoryIcon(Category category) {
-        return switch (category) {
-            case COMBAT -> "C";
-            case MOVEMENT -> "B";
-            case RENDER -> "4";
-            case PLAYER -> "K";
-            case MISC -> "v";
-            case THEMES -> "E";
-        };
+        return AnimUtil.stagger(t, index, 0.022f, 0.24f);
     }
 
     public List<Module> getVisibleModules() {
         if (!searchQuery.trim().isEmpty()) {
             String q = searchQuery.toLowerCase(Locale.ROOT).trim();
             return ModuleManager.getModules().stream()
-                    .filter(m -> m.getName().toLowerCase(Locale.ROOT).contains(q) || m.getDescription().toLowerCase(Locale.ROOT).contains(q))
+                    .filter(m -> m.getName().toLowerCase(Locale.ROOT).contains(q)
+                            || m.getDisplayName().toLowerCase(Locale.ROOT).contains(q)
+                            || m.getDisplayDescription().toLowerCase(Locale.ROOT).contains(q))
                     .toList();
         }
         return ModuleManager.getByCategory(selectedCategory);
@@ -246,6 +254,9 @@ public final class ClickGuiScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (closing) return false;
         float k = getScale();
+        if (themeEditorRender.isOpen()) {
+            return true;
+        }
         if (settingsPanelRender.isOpen()) {
             settingsPanelRender.mouseScrolled(mouseX, mouseY, scrollY, k, (float) this.width, (float) this.height);
             return true;
@@ -255,7 +266,7 @@ public final class ClickGuiScreen extends Screen {
         float totalH;
         if (selectedCategory == Category.THEMES && searchQuery.isEmpty()) {
             contentH = (BASE_H - 56.0f) * k;
-            int rows = (Theme.ALL.size() + 1) / 2;
+            int rows = (Theme.ALL.size() + 2) / 2;
             totalH = rows * (46.0f * k + 10.0f * k);
         } else {
             contentH = (BASE_H - 56.0f) * k;
@@ -270,6 +281,9 @@ public final class ClickGuiScreen extends Screen {
     @Override
     public boolean charTyped(CharacterEvent event) {
         if (closing) return false;
+        if (themeEditorRender.isOpen()) {
+            return themeEditorRender.charTyped(event);
+        }
         if (settingsPanelRender.isOpen() && settingsPanelRender.charTyped(event)) {
             return true;
         }
@@ -302,6 +316,12 @@ public final class ClickGuiScreen extends Screen {
         if (settingsPanelRender.isBinding()) {
             int key = event.key() != 0 ? event.key() : event.keycode();
             settingsPanelRender.onKey(key);
+            return true;
+        }
+        if (themeEditorRender.isOpen()) {
+            if (themeEditorRender.keyPressed(event)) {
+                return true;
+            }
             return true;
         }
         if (settingsPanelRender.isOpen() && settingsPanelRender.keyPressed(event)) {
@@ -369,6 +389,7 @@ public final class ClickGuiScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         profilePopupRender.mouseReleased();
         settingsPanelRender.mouseReleased();
+        themeEditorRender.mouseReleased();
         return super.mouseReleased(event);
     }
 
@@ -390,6 +411,9 @@ public final class ClickGuiScreen extends Screen {
         }
         if (settingsPanelRender.isBinding()) {
             settingsPanelRender.clearBinding();
+            return true;
+        }
+        if (themeEditorRender.isOpen() && themeEditorRender.mouseClicked(mx, my, button, k, (float) this.width, (float) this.height)) {
             return true;
         }
         if (settingsPanelRender.isOpen() && settingsPanelRender.mouseClicked(mx, my, button, k, (float) this.width, (float) this.height)) {
@@ -418,7 +442,7 @@ public final class ClickGuiScreen extends Screen {
         }
 
         if (selectedCategory == Category.THEMES && searchQuery.isEmpty()) {
-            if (handleThemeClick(l, mx, my, isLeft)) {
+            if (handleThemeClick(l, mx, my, button, isLeft)) {
                 return true;
             }
             return super.mouseClicked(event, doubleClick);
@@ -443,8 +467,13 @@ public final class ClickGuiScreen extends Screen {
         return super.mouseClicked(event, doubleClick);
     }
 
-    private boolean handleThemeClick(Layout l, float mx, float my, boolean isLeft) {
+    private boolean handleThemeClick(Layout l, float mx, float my, int button, boolean isLeft) {
         float themeCardH = 46.0f * l.k;
+        float clipTop = l.contentY - 4.0f * l.k;
+        float clipBottom = l.winY + l.winH - 10.0f * l.k;
+        if (my < clipTop || my > clipBottom) {
+            return false;
+        }
         List<Theme> themes = Theme.ALL;
         for (int i = 0; i < themes.size(); i++) {
             Theme theme = themes.get(i);
@@ -456,6 +485,25 @@ public final class ClickGuiScreen extends Screen {
             if (cy + themeCardH < l.contentY || cy > l.winY + l.winH - 10.0f * l.k) continue;
 
             if (mx >= cx && mx <= cx + l.colW && my >= cy && my <= cy + themeCardH) {
+                if (theme.isCustom()) {
+                    float prevW = 44.0f * l.k;
+                    float prevX = cx + l.colW - 14.0f * l.k - prevW;
+                    float btnSize = 14.0f * l.k;
+                    float delX = prevX - 6.0f * l.k - btnSize;
+                    float editX = delX - 4.0f * l.k - btnSize;
+                    float btnY = cy + (themeCardH - btnSize) / 2.0f;
+
+                    if (isLeft && mx >= delX && mx <= delX + btnSize && my >= btnY && my <= btnY + btnSize) {
+                        Theme.removeCustom(theme);
+                        ConfigManager.save();
+                        return true;
+                    }
+                    if ((isLeft && mx >= editX && mx <= editX + btnSize && my >= btnY && my <= btnY + btnSize)
+                            || button == InputConstants.MOUSE_BUTTON_RIGHT || button == 1) {
+                        themeEditorRender.openEdit(theme);
+                        return true;
+                    }
+                }
                 if (isLeft) {
                     Theme.current = theme;
                     ConfigManager.save();
@@ -463,24 +511,31 @@ public final class ClickGuiScreen extends Screen {
                 }
             }
         }
+
+        int addIdx = themes.size();
+        boolean isCol1 = (addIdx % 2 == 0);
+        int row = addIdx / 2;
+        float cx = isCol1 ? l.col1X : l.col2X;
+        float cy = l.contentY + row * (themeCardH + 10.0f * l.k) - scrollOffset;
+        if (cy + themeCardH >= l.contentY && cy <= l.winY + l.winH - 10.0f * l.k
+                && mx >= cx && mx <= cx + l.colW && my >= cy && my <= cy + themeCardH && isLeft) {
+            themeEditorRender.openNew();
+            return true;
+        }
         return false;
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        float mx = (float) mouseX;
-        float my = (float) mouseY;
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        float mx = (float) graphics.mouseX();
+        float my = (float) graphics.mouseY();
 
         long now = System.currentTimeMillis();
-        float dt = lastFrameTime == 0 ? 0.016f : Math.min(0.08f, (now - lastFrameTime) / 1000.0f);
+        float dt = AnimUtil.deltaSeconds(lastFrameTime, now);
         lastFrameTime = now;
 
         float targetOpen = closing ? 0.0f : 1.0f;
-        float openFactor = 1.0f - (float) Math.exp(-15.0 * dt);
-        openProgress += (targetOpen - openProgress) * openFactor;
-        if (Math.abs(openProgress - targetOpen) < 0.002f) {
-            openProgress = targetOpen;
-        }
+        openProgress = AnimUtil.approach(openProgress, targetOpen, dt, 15.0f, 0.002f);
 
         if (closing && openProgress <= 0.01f) {
             closing = false;
@@ -493,60 +548,70 @@ public final class ClickGuiScreen extends Screen {
         }
 
         float easeOpen = easeOutCubic(openProgress);
+        float springOpen = easeOutBack(openProgress);
         float winAlpha = easeOpen;
 
         if (winAlpha <= 0.005f) {
             return;
         }
 
-        float scrollFactor = 1.0f - (float) Math.exp(-16.0 * dt);
-        scrollOffset += (targetScroll - scrollOffset) * scrollFactor;
+        scrollOffset = AnimUtil.approach(scrollOffset, targetScroll, dt, 16.0f, 0.05f);
 
-        int accentPrimary = Theme.current.getFirstColor();
+        int accentPrimary = Theme.current.flowFirst();
+        int accentSecondary = Theme.current.flowSecond();
 
         if (profilePopupOpen && profilePopupRender.isSliderDragging()) {
             profilePopupRender.mouseDragged(mx, my);
         }
 
-        float k = getScale() * (0.95f + 0.05f * easeOpen);
-        float easeY = (1.0f - easeOpen) * 14.0f * k;
+        float k = getScale() * (0.93f + 0.07f * springOpen);
+        float easeY = (1.0f - easeOpen) * 16.0f * k;
         Layout l = Layout.compute((float) this.width, (float) this.height, k, easeY);
 
         if (settingsPanelRender.isOpen()) {
             settingsPanelRender.mouseDragged(mx, my, k, (float) this.width, (float) this.height);
         }
+        if (themeEditorRender.isOpen()) {
+            themeEditorRender.mouseDragged(mx, my, k, (float) this.width, (float) this.height);
+        }
 
-        boolean modalOpen = settingsPanelRender.isOpen();
+        boolean modalOpen = settingsPanelRender.isOpen() || themeEditorRender.isOpen();
         boolean popupHovered = profilePopupOpen && profilePopupRender.isHovering(l.winX, l.profY, k, mx, my);
         float passMx = (modalOpen || popupHovered) ? -9999.0f : mx;
         float passMy = (modalOpen || popupHovered) ? -9999.0f : my;
 
         DisplayBatcher.begin(graphics);
         try {
-            Draw.rect(graphics, 0, 0, this.width, this.height, 0, ColorMath.multiplyAlpha(0x88000000, winAlpha));
+            Draw.rect(graphics, 0, 0, this.width, this.height, 0, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 140), winAlpha));
             DrawRect.create()
                     .bounds(l.winX, l.winY, l.winW, l.winH)
                     .rounding(14.0f * k)
-                    .bg(0xEB0D0F17)
-                    .blur(2)
-                    .glass(true)
-                    .shadow(24.0f * k, 0.0f, 6.0f * k, 0x88000000)
-                    .outline(1.0f, 0x22FFFFFF)
+                    .bg(ColorUtil.rgb(14, 17, 26))
+                    .shadow(26.0f * k, 0.0f, 6.0f * k, ColorUtil.rgba(0, 0, 0, 165))
+                    .outline(1.0f, ColorUtil.rgba(255, 255, 255, 32))
                     .alpha(winAlpha)
                     .render(graphics);
 
             sidebarRender.render(graphics, l.winX, l.winY, l.sidebarW, l.winH, l.profY, k, winAlpha, passMx, passMy, dt, minecraft);
 
+            float crumbProg = easeOutCubic(Math.clamp((now - categorySwitchTime) / 220.0f, 0.0f, 1.0f));
+            float crumbSlide = (1.0f - crumbProg) * 7.0f * k;
+            float crumbAlpha = winAlpha * (0.35f + 0.65f * crumbProg);
+
             if (searchQuery.isEmpty()) {
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, Constants.getName(), l.mainX + 18.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(0xFF6B7280, winAlpha));
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, "/", l.mainX + 68.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(0xFF4B5563, winAlpha));
-                Draw.text(graphics, MsdfFonts.ICONS, getCategoryIcon(selectedCategory), l.mainX + 80.0f * k, l.winY + 12.0f * k, 11.5f * k, ColorMath.multiplyAlpha(accentPrimary, winAlpha));
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, selectedCategory.getDisplayName(), l.mainX + 96.0f * k, l.winY + 12.5f * k, 10.5f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, winAlpha));
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, Constants.getName(), l.mainX + 18.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(107, 114, 128), winAlpha));
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, "/", l.mainX + 68.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(75, 85, 99), winAlpha));
+                Text.of(MsdfFonts.ICONS, selectedCategory.getIcon(), l.mainX + 80.0f * k + crumbSlide, l.winY + 12.0f * k, 11.5f * k)
+                        .horizontalGradient(ColorMath.multiplyAlpha(accentPrimary, crumbAlpha), ColorMath.multiplyAlpha(accentSecondary, crumbAlpha))
+                        .render(graphics);
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, selectedCategory.getDisplayName(), l.mainX + 96.0f * k + crumbSlide, l.winY + 12.5f * k, 10.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, crumbAlpha));
             } else {
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("searchTitle"), l.mainX + 18.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(0xFF6B7280, winAlpha));
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, "\"" + searchQuery + "\"", l.mainX + 60.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(accentPrimary, winAlpha));
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("searchTitle"), l.mainX + 18.0f * k, l.winY + 12.5f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(107, 114, 128), winAlpha));
+                Text.of(MsdfFonts.SF_MEDIUM, "\"" + searchQuery + "\"", l.mainX + 60.0f * k, l.winY + 12.5f * k, 10.0f * k)
+                        .horizontalGradient(ColorMath.multiplyAlpha(accentPrimary, winAlpha), ColorMath.multiplyAlpha(accentSecondary, winAlpha))
+                        .render(graphics);
                 int countHits = getVisibleModules().size();
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, "(" + countHits + ")", l.mainX + 65.0f * k + MsdfFonts.SF_MEDIUM.width("\"" + searchQuery + "\"", 10.0f * k), l.winY + 12.5f * k, 9.5f * k, ColorMath.multiplyAlpha(0xFF64748B, winAlpha));
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, "(" + countHits + ")", l.mainX + 65.0f * k + MsdfFonts.SF_MEDIUM.width("\"" + searchQuery + "\"", 10.0f * k), l.winY + 12.5f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), winAlpha));
             }
 
             float searchW = 145.0f * k;
@@ -554,28 +619,30 @@ public final class ClickGuiScreen extends Screen {
             float searchX = l.winX + l.winW - searchW - 16.0f * k;
             float searchY = l.winY + 8.5f * k;
 
-            boolean searchHovered = (passMx >= searchX && passMx <= searchX + searchW && passMy >= searchY && passMy <= searchY + searchH);
-            float searchHov = animValue("search_hov", (searchHovered || searchFocused) ? 1.0f : 0.0f, dt, 14.0f);
+            boolean searchHovered = GuiStyle.isHovered(searchX, searchY, searchW, searchH, passMx, passMy);
+            float searchHov = animValue("search_hov", (searchHovered || searchFocused) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_UI);
 
-            int searchBg = ColorMath.lerp(0x1A141824, 0x221B2130, searchHov);
-            int searchBorder = ColorMath.lerp(0x222E384D, ColorMath.multiplyAlpha(accentPrimary, 0.65f), searchFocused ? 1.0f : searchHov);
+            int searchBg = ColorMath.lerp(ColorUtil.rgb(20, 25, 38), ColorUtil.rgb(27, 33, 50), searchHov);
+            float searchFactor = searchFocused ? 1.0f : searchHov;
+            int searchBorderLeft = ColorMath.lerp(ColorUtil.rgba(46, 56, 77, 34), ColorMath.multiplyAlpha(accentPrimary, 0.65f), searchFactor);
+            int searchBorderRight = ColorMath.lerp(ColorUtil.rgba(46, 56, 77, 34), ColorMath.multiplyAlpha(accentSecondary, 0.65f), searchFactor);
 
             DrawRect.create()
                     .bounds(searchX, searchY, searchW, searchH)
-                    .rounding(5.0f * k)
+                    .rounding(GuiStyle.CONTROL_ROUNDING * k)
                     .bg(searchBg)
-                    .outline(0.8f, searchBorder)
+                    .outlineGradientH(0.8f, searchBorderLeft, searchBorderRight)
                     .alpha(winAlpha)
                     .render(graphics);
 
-            Draw.text(graphics, MsdfFonts.ICONS, "s", searchX + 8.0f * k, searchY + 5.5f * k, 10.0f * k, ColorMath.multiplyAlpha(searchFocused ? accentPrimary : 0xFF64748B, winAlpha));
+            Draw.text(graphics, MsdfFonts.ICONS, GuiStyle.GLYPH_SEARCH, searchX + 8.0f * k, searchY + 5.5f * k, 10.0f * k, ColorMath.multiplyAlpha(searchFocused ? accentPrimary : ColorUtil.rgb(100, 116, 139), winAlpha));
 
             if (searchQuery.isEmpty()) {
                 if (searchFocused) {
-                    float pulse = 0.5f + 0.5f * (float) Math.sin((now - openedAt) / 180.0);
-                    Draw.text(graphics, MsdfFonts.SF_MEDIUM, "|", searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(0xFF94A3B8, pulse * winAlpha));
+                    float pulse = GuiStyle.cursorPulseAlpha();
+                    Draw.text(graphics, MsdfFonts.SF_MEDIUM, "|", searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(148, 163, 184), pulse * winAlpha));
                 } else {
-                    Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("search"), searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(0xFF5B6476, winAlpha));
+                    Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("search"), searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(91, 100, 118), winAlpha));
                 }
             } else {
                 String renderQuery = searchQuery;
@@ -583,15 +650,15 @@ public final class ClickGuiScreen extends Screen {
                 while (!renderQuery.isEmpty() && MsdfFonts.SF_MEDIUM.width(renderQuery, 9.5f * k) > maxTextW) {
                     renderQuery = renderQuery.substring(1);
                 }
-                Draw.text(graphics, MsdfFonts.SF_MEDIUM, renderQuery, searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, winAlpha));
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, renderQuery, searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, winAlpha));
                 if (searchFocused) {
-                    float pulse = 0.5f + 0.5f * (float) Math.sin((now - openedAt) / 180.0);
+                    float pulse = GuiStyle.cursorPulseAlpha();
                     float curX = searchX + 24.0f * k + MsdfFonts.SF_MEDIUM.width(renderQuery, 9.5f * k) + 1.0f * k;
                     Draw.text(graphics, MsdfFonts.SF_MEDIUM, "|", curX, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(accentPrimary, pulse * winAlpha));
                 }
             }
 
-            Draw.rect(graphics, l.mainX + 16.0f * k, l.winY + 38.0f * k, l.mainW - 32.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(0x18FFFFFF, winAlpha));
+            Draw.rect(graphics, l.mainX + 16.0f * k, l.winY + 38.0f * k, l.mainW - 32.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 24), winAlpha));
 
             float categoryAge = (now - categorySwitchTime) / 1000.0f;
             float clipTop = l.contentY - 4.0f * k;
@@ -611,7 +678,7 @@ public final class ClickGuiScreen extends Screen {
                     float textW = MsdfFonts.SF_MEDIUM.width(emptyMsg, textSize);
                     float textX = l.mainX + (l.mainW - textW) / 2.0f;
                     float textY = (clipTop + clipBottom) / 2.0f - textSize / 2.0f;
-                    Draw.text(graphics, MsdfFonts.SF_MEDIUM, emptyMsg, textX, textY, textSize, ColorMath.multiplyAlpha(0xFF64748B, winAlpha));
+                    Draw.text(graphics, MsdfFonts.SF_MEDIUM, emptyMsg, textX, textY, textSize, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), winAlpha));
                 } else {
                     float cardH = ModuleCardRender.cardHeight(k);
                     for (int i = 0; i < modules.size(); i++) {
@@ -636,6 +703,7 @@ public final class ClickGuiScreen extends Screen {
                 profilePopupRender.render(graphics, l.winX, l.winY, l.sidebarW, l.winH, l.profY, k, popAnim, modalOpen ? -9999.0f : mx, modalOpen ? -9999.0f : my, dt, minecraft);
             }
             settingsPanelRender.render(graphics, k, (float) this.width, (float) this.height, winAlpha, mx, my, dt);
+            themeEditorRender.render(graphics, k, (float) this.width, (float) this.height, winAlpha, mx, my, dt);
 
         } finally {
             DisplayBatcher.end();
@@ -661,42 +729,161 @@ public final class ClickGuiScreen extends Screen {
             float slideOffset = (1.0f - ap) * 12.0f * l.k;
             float cy = baseCy + slideOffset;
 
-            boolean hovered = (passMx >= cx && passMx <= cx + l.colW && passMy >= baseCy && passMy <= baseCy + themeCardH && passMy >= clipTop && passMy <= clipBottom);
-            float hov = animValue("thov_" + theme.getName(), hovered ? 1.0f : 0.0f, dt, 16.0f);
+            float prevW = 44.0f * l.k;
+            float prevH = 16.0f * l.k;
+            float prevX = cx + l.colW - 14.0f * l.k - prevW;
+            float btnSize = 14.0f * l.k;
+            float delX = prevX - 6.0f * l.k - btnSize;
+            float editX = delX - 4.0f * l.k - btnSize;
+            float hitBtnY = baseCy + (themeCardH - btnSize) / 2.0f;
+
+            boolean inCard = (passMx >= cx && passMx <= cx + l.colW && passMy >= baseCy && passMy <= baseCy + themeCardH && passMy >= clipTop && passMy <= clipBottom);
+            boolean editHov = inCard && theme.isCustom() && (passMx >= editX && passMx <= editX + btnSize && passMy >= hitBtnY && passMy <= hitBtnY + btnSize);
+            boolean delHov = inCard && theme.isCustom() && (passMx >= delX && passMx <= delX + btnSize && passMy >= hitBtnY && passMy <= hitBtnY + btnSize);
+            boolean buttonHov = editHov || delHov;
+            boolean hovered = inCard && !buttonHov;
+
+            float hov = animValue("thov_" + theme.getId(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+            float btnAnyHov = animValue("th_btnhov_" + theme.getId(), buttonHov ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
             float cardLift = hov * 2.0f * l.k;
             float drawCy = cy - cardLift;
 
             boolean isCurrent = (Theme.current == theme);
+            float activeVis = isCurrent ? (1.0f - btnAnyHov) : 0.0f;
+            int flowFirst = theme.flowFirst();
+            int flowSecond = theme.flowSecond();
 
-            int cardBg = ColorMath.lerp(0xB8121624, 0xCE181F30, hov);
-            int cardBorder = isCurrent ? theme.getFirstColor() : ColorMath.lerp(0x222D384D, ColorMath.multiplyAlpha(theme.getFirstColor(), 0.55f), hov);
+            int cardBg = ColorMath.lerp(ColorUtil.rgb(21, 26, 40), ColorUtil.rgb(28, 35, 54), hov);
+            int borderTargetLeft = activeVis > 0.01f
+                    ? ColorMath.lerp(ColorMath.multiplyAlpha(flowFirst, 0.55f), flowFirst, activeVis)
+                    : ColorMath.multiplyAlpha(flowFirst, 0.55f);
+            int borderTargetRight = activeVis > 0.01f
+                    ? ColorMath.lerp(ColorMath.multiplyAlpha(flowSecond, 0.55f), flowSecond, activeVis)
+                    : ColorMath.multiplyAlpha(flowSecond, 0.55f);
+            float borderMix = Math.max(activeVis, hov);
+            int cardBorderLeft = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), borderTargetLeft, borderMix);
+            int cardBorderRight = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), borderTargetRight, borderMix);
 
             DrawRect themeCard = DrawRect.create()
                     .bounds(cx, drawCy, l.colW, themeCardH)
-                    .rounding(8.0f * l.k)
+                    .rounding(GuiStyle.CARD_ROUNDING * l.k)
                     .bg(cardBg)
-                    .outline(isCurrent ? 1.2f : 1.0f, cardBorder)
+                    .outlineGradientH(isCurrent ? 1.2f : 1.0f, cardBorderLeft, cardBorderRight)
                     .alpha(cardAlpha);
 
-            if (hov > 0.01f || isCurrent) {
-                int shadowCol = isCurrent ? ColorMath.multiplyAlpha(theme.getFirstColor(), 0.35f) : ColorMath.multiplyAlpha(0x40000000, hov);
+            if (hov > 0.01f || activeVis > 0.01f) {
+                int shadowCol = activeVis > 0.01f
+                        ? ColorMath.multiplyAlpha(theme.flowMid(), 0.35f * activeVis)
+                        : ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 64), hov);
                 themeCard.shadow(10.0f * l.k, 0.0f, 0.0f, shadowCol);
             }
             themeCard.render(graphics);
 
-            int titleCol = isCurrent ? theme.getFirstColor() : ColorMath.lerp(0xFFE2E8F0, 0xFFFFFFFF, hov);
-            Draw.text(graphics, MsdfFonts.SF_MEDIUM, theme.getName(), cx + 12.0f * l.k, drawCy + 10.0f * l.k, 10.5f * l.k, ColorMath.multiplyAlpha(titleCol, cardAlpha));
-            Draw.text(graphics, MsdfFonts.SF_MEDIUM, theme.getHexDescription(), cx + 12.0f * l.k, drawCy + 26.5f * l.k, 8.0f * l.k, ColorMath.multiplyAlpha(0xFF758298, cardAlpha));
+            float prevY = drawCy + (themeCardH - prevH) / 2.0f;
+
+            float maxTextX = prevX - 8.0f * l.k;
+            if (theme.isCustom()) {
+                float btnY = drawCy + (themeCardH - btnSize) / 2.0f;
+                maxTextX = editX - 6.0f * l.k;
+
+                float eHov = animValue("th_edit_" + theme.getId(), editHov ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+                if (eHov > 0.01f) {
+                    Draw.rect(graphics, editX, btnY, btnSize, btnSize, 3.5f * l.k, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 30), eHov * cardAlpha));
+                }
+                int editCol = ColorMath.lerp(ColorUtil.rgb(100, 116, 139), flowFirst, eHov);
+                Draw.text(graphics, MsdfFonts.ICONS, GuiStyle.GLYPH_BRUSH, editX + 2.5f * l.k, btnY + 2.0f * l.k, 9.5f * l.k, ColorMath.multiplyAlpha(editCol, cardAlpha));
+
+                float dHov = animValue("th_del_" + theme.getId(), delHov ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+                if (dHov > 0.01f) {
+                    Draw.rect(graphics, delX, btnY, btnSize, btnSize, 3.5f * l.k, ColorMath.multiplyAlpha(ColorUtil.rgba(239, 68, 68, 51), dHov * cardAlpha));
+                }
+                int delCol = ColorMath.lerp(ColorUtil.rgb(100, 116, 139), ColorUtil.rgb(248, 113, 113), dHov);
+                GuiStyle.drawCloseCross(graphics, delX + btnSize / 2.0f, btnY + btnSize / 2.0f, 2.6f * l.k, 1.2f * l.k, ColorMath.multiplyAlpha(delCol, cardAlpha));
+            }
+
+            float maxNameW = Math.max(20.0f * l.k, maxTextX - (cx + 12.0f * l.k));
+            String themeName = GuiStyle.truncate(MsdfFonts.SF_MEDIUM, theme.getName(), 10.5f * l.k, maxNameW);
+
+            int col1 = ColorMath.multiplyAlpha(flowFirst, cardAlpha);
+            int col2 = ColorMath.multiplyAlpha(flowSecond, cardAlpha);
+            if (isCurrent) {
+                Text.of(MsdfFonts.SF_MEDIUM, themeName, cx + 12.0f * l.k, drawCy + 10.0f * l.k, 10.5f * l.k)
+                        .horizontalGradient(col1, col2)
+                        .render(graphics);
+            } else {
+                int titleCol = ColorMath.lerp(ColorUtil.rgb(226, 232, 240), ColorUtil.WHITE, hov);
+                Draw.text(graphics, MsdfFonts.SF_MEDIUM, themeName, cx + 12.0f * l.k, drawCy + 10.0f * l.k, 10.5f * l.k, ColorMath.multiplyAlpha(titleCol, cardAlpha));
+            }
+            Draw.text(graphics, MsdfFonts.SF_MEDIUM, theme.getHexDescription(), cx + 12.0f * l.k, drawCy + 26.5f * l.k, 8.0f * l.k, ColorMath.multiplyAlpha(ColorUtil.rgb(117, 130, 152), cardAlpha));
+
+            Draw.flowH(graphics, prevX, prevY, prevW, prevH, 4.0f * l.k,
+                    ColorMath.multiplyAlpha(theme.getFirstColor(), cardAlpha),
+                    ColorMath.multiplyAlpha(theme.getSecondColor(), cardAlpha));
+            Draw.border(graphics, prevX, prevY, prevW, prevH, 4.0f * l.k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 68), cardAlpha));
+        }
+
+        int addIdx = themes.size();
+        float ap = appear(categoryAge, addIdx);
+        float cardAlpha = ap * winAlpha;
+        if (cardAlpha > 0.001f) {
+            boolean isCol1 = (addIdx % 2 == 0);
+            int row = addIdx / 2;
+            float cx = isCol1 ? l.col1X : l.col2X;
+            float baseCy = l.contentY + row * (themeCardH + 10.0f * l.k) - scrollOffset;
+            float drawCy = baseCy + (1.0f - ap) * 12.0f * l.k;
+            boolean hovered = (passMx >= cx && passMx <= cx + l.colW && passMy >= baseCy && passMy <= baseCy + themeCardH && passMy >= clipTop && passMy <= clipBottom);
+            float hov = animValue("thov_create_new", hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+            drawCy -= hov * 2.0f * l.k;
+
+            int accentPrimary = Theme.current.flowFirst();
+            int accentSecondary = Theme.current.flowSecond();
+            int cardBg = ColorMath.lerp(ColorUtil.rgb(21, 26, 40), ColorUtil.rgb(28, 35, 54), hov);
+            int borderLeft = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
+            int borderRight = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentSecondary, 0.55f), hov);
+
+            DrawRect createCard = DrawRect.create()
+                    .bounds(cx, drawCy, l.colW, themeCardH)
+                    .rounding(GuiStyle.CARD_ROUNDING * l.k)
+                    .bg(cardBg)
+                    .outlineGradientH(1.0f, borderLeft, borderRight)
+                    .alpha(cardAlpha);
+            if (hov > 0.01f) {
+                createCard.shadow(10.0f * l.k, 0.0f, 0.0f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 64), hov));
+            }
+            createCard.render(graphics);
+
+            int titleCol = ColorMath.lerp(ColorUtil.rgb(226, 232, 240), ColorUtil.WHITE, hov);
+            Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("createTheme"), cx + 12.0f * l.k, drawCy + 10.0f * l.k, 10.5f * l.k, ColorMath.multiplyAlpha(titleCol, cardAlpha));
+            Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("createThemeDesc"), cx + 12.0f * l.k, drawCy + 26.5f * l.k, 8.0f * l.k, ColorMath.multiplyAlpha(ColorUtil.rgb(117, 130, 152), cardAlpha));
 
             float prevW = 44.0f * l.k;
             float prevH = 16.0f * l.k;
             float prevX = cx + l.colW - 14.0f * l.k - prevW;
             float prevY = drawCy + (themeCardH - prevH) / 2.0f;
+            DrawRect.create()
+                    .bounds(prevX, prevY, prevW, prevH)
+                    .rounding(4.0f * l.k)
+                    .bgGradientH(
+                            ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 18), ColorMath.multiplyAlpha(accentPrimary, 0.24f), hov),
+                            ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 18), ColorMath.multiplyAlpha(accentSecondary, 0.24f), hov)
+                    )
+                    .outlineGradientH(
+                            0.8f,
+                            ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 42), accentPrimary, hov),
+                            ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 42), accentSecondary, hov)
+                    )
+                    .alpha(cardAlpha)
+                    .render(graphics);
 
-            int col1 = ColorMath.multiplyAlpha(theme.getFirstColor(), cardAlpha);
-            int col2 = ColorMath.multiplyAlpha(theme.getSecondColor(), cardAlpha);
-            Draw.flowH(graphics, prevX, prevY, prevW, prevH, 4.0f * l.k, col1, col2);
-            Draw.border(graphics, prevX, prevY, prevW, prevH, 4.0f * l.k, 0.8f, ColorMath.multiplyAlpha(0x44FFFFFF, cardAlpha));
+            float plusCx = prevX + prevW * 0.5f;
+            float plusCy = prevY + prevH * 0.5f;
+            float halfLen = 3.8f * l.k;
+            float halfThick = 0.65f * l.k;
+            int plusLeft = ColorMath.multiplyAlpha(ColorMath.lerp(ColorUtil.rgb(148, 163, 184), accentPrimary, hov), cardAlpha);
+            int plusRight = ColorMath.multiplyAlpha(ColorMath.lerp(ColorUtil.rgb(148, 163, 184), accentSecondary, hov), cardAlpha);
+            int plusMid = ColorMath.lerp(plusLeft, plusRight, 0.5f);
+            Draw.gradH(graphics, plusCx - halfLen, plusCy - halfThick, halfLen * 2.0f, halfThick * 2.0f, halfThick, plusLeft, plusRight);
+            Draw.rect(graphics, plusCx - halfThick, plusCy - halfLen, halfThick * 2.0f, halfLen * 2.0f, halfThick, plusMid);
         }
     }
 }

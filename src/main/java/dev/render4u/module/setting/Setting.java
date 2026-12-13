@@ -1,13 +1,17 @@
 package dev.render4u.module.setting;
 
+import dev.render4u.util.Lang;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public abstract class Setting<T> {
     private final String name;
     private final String description;
+    private String translationKey;
     private T value;
     private final T defaultValue;
     private final Supplier<Boolean> visibility;
@@ -37,6 +41,28 @@ public abstract class Setting<T> {
         return description;
     }
 
+    public Setting<T> setTranslationKey(String translationKey) {
+        this.translationKey = translationKey;
+        return this;
+    }
+
+    public String getDisplayName() {
+        if (translationKey != null && Lang.has(translationKey)) {
+            return Lang.tr(translationKey);
+        }
+        return name;
+    }
+
+    public String getDisplayDescription() {
+        if (translationKey != null) {
+            String key = translationKey + ".desc";
+            if (Lang.has(key)) {
+                return Lang.tr(key);
+            }
+        }
+        return description;
+    }
+
     public T get() {
         return value;
     }
@@ -56,6 +82,10 @@ public abstract class Setting<T> {
                 listener.accept(newValue);
             }
         }
+    }
+
+    public boolean isDefault() {
+        return Objects.equals(value, defaultValue);
     }
 
     public void reset() {

@@ -315,23 +315,25 @@ public final class DragManager {
     public float mouseX(Context context) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null || mc.mouseHandler == null) return 0.0f;
+        double scaledX = mc.mouseHandler.getScaledXPos(mc.getWindow());
         if (context == Context.GUI) {
-            return (float) net.minecraft.client.MouseHandler.getScaledXPos(mc.getWindow(), mc.mouseHandler.xpos());
+            return (float) scaledX;
         }
-        int screenW = mc.getWindow().getScreenWidth();
-        if (screenW <= 0) return 0.0f;
-        return (float) (mc.mouseHandler.xpos() / (double) screenW * (double) DisplayUtil.width());
+        int guiW = mc.getWindow().getGuiScaledWidth();
+        if (guiW <= 0) return 0.0f;
+        return (float) (scaledX / (double) guiW * (double) DisplayUtil.width());
     }
 
     public float mouseY(Context context) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getWindow() == null || mc.mouseHandler == null) return 0.0f;
+        double scaledY = mc.mouseHandler.getScaledYPos(mc.getWindow());
         if (context == Context.GUI) {
-            return (float) net.minecraft.client.MouseHandler.getScaledYPos(mc.getWindow(), mc.mouseHandler.ypos());
+            return (float) scaledY;
         }
-        int screenH = mc.getWindow().getScreenHeight();
-        if (screenH <= 0) return 0.0f;
-        return (float) (mc.mouseHandler.ypos() / (double) screenH * (double) DisplayUtil.height());
+        int guiH = mc.getWindow().getGuiScaledHeight();
+        if (guiH <= 0) return 0.0f;
+        return (float) (scaledY / (double) guiH * (double) DisplayUtil.height());
     }
 
     public float viewportWidth(Context context) {

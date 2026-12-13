@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 public final class ClickGuiModule extends Module {
     public ClickGuiModule() {
         super("ClickGUI", "Открывает графический интерфейс клиента", Category.RENDER, InputConstants.KEY_RSHIFT);
+        setTranslationKey("module.clickgui");
     }
 
     @Override

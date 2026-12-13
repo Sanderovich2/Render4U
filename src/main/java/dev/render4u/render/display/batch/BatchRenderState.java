@@ -1,11 +1,11 @@
 package dev.render4u.render.display.batch;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 public final class BatchRenderState implements GuiElementRenderState {
     private final List<GuiElementRenderState> members = new ArrayList<>(32);
     private int[] rects = new int[128];
-    private RenderPipeline pipeline;
+    private GuiPipeline pipeline;
     private TextureSetup textureSetup;
     private @Nullable ScreenRectangle scissor;
     private int count;
@@ -24,7 +24,7 @@ public final class BatchRenderState implements GuiElementRenderState {
     private int maxY = Integer.MIN_VALUE;
     private ScreenRectangle bounds = ScreenRectangle.empty();
 
-    void open(RenderPipeline pipeline, TextureSetup textureSetup, @Nullable ScreenRectangle scissor) {
+    void open(GuiPipeline pipeline, TextureSetup textureSetup, @Nullable ScreenRectangle scissor) {
         this.pipeline = pipeline;
         this.textureSetup = textureSetup;
         this.scissor = scissor;
@@ -37,7 +37,7 @@ public final class BatchRenderState implements GuiElementRenderState {
 
     private static final int MAX_MEMBERS = 4096;
 
-    boolean accepts(RenderPipeline pipeline, TextureSetup textureSetup, @Nullable ScreenRectangle scissor) {
+    boolean accepts(GuiPipeline pipeline, TextureSetup textureSetup, @Nullable ScreenRectangle scissor) {
         return members.size() < MAX_MEMBERS && this.pipeline == pipeline && (this.textureSetup == textureSetup || (this.textureSetup != null && this.textureSetup.equals(textureSetup))) && Objects.equals(this.scissor, scissor);
     }
 
@@ -104,7 +104,7 @@ public final class BatchRenderState implements GuiElementRenderState {
     }
 
     @Override
-    public RenderPipeline pipeline() {
+    public GuiPipeline pipeline() {
         return pipeline;
     }
 

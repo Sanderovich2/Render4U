@@ -1,6 +1,7 @@
 package dev.render4u.render.display.image;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.render4u.Constants;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -13,7 +14,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 public final class Images {
-    private static final String NAMESPACE = "render4u";
     private static final String DIRECTORY = "images/";
     private static final Map<String, ImageAsset> REGISTRY = new LinkedHashMap<>();
     private static final Map<Identifier, ImageSize> SIZES = new HashMap<>();
@@ -29,7 +29,7 @@ public final class Images {
     }
 
     public static ImageAsset register(String name, String path) {
-        return REGISTRY.computeIfAbsent(name, key -> new ImageAsset(key, Identifier.fromNamespaceAndPath(NAMESPACE, path)));
+        return REGISTRY.computeIfAbsent(name, key -> new ImageAsset(key, Constants.id(path)));
     }
 
     public static ImageAsset get(String name) {

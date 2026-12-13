@@ -3,9 +3,9 @@ package dev.render4u.render.font.ttf;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
+import dev.render4u.Constants;
 import dev.render4u.render.display.Pipelines;
 import dev.render4u.render.display.batch.DisplayBatcher;
 import java.awt.Color;
@@ -17,10 +17,12 @@ import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix3x2f;
@@ -53,7 +55,7 @@ public final class TTFFontRenderer {
     private final Identifier textureId;
     private volatile BufferedImage atlasImage;
     private float fontHeight;
-    private volatile DynamicTexture dynamicTexture;
+    private volatile TextureResources textureResources;
 
     public record Glyph(float x, float y, float width, float height, float u0, float v0, float u1, float v1, float advance) {
     }
@@ -61,7 +63,7 @@ public final class TTFFontRenderer {
     public TTFFontRenderer(String name, java.awt.Font awtFont, float size) {
         this.name = name;
         this.size = size;
-        this.textureId = Identifier.fromNamespaceAndPath("render4u", "font_" + name.toLowerCase().replaceAll("[^a-z0-9_]", "_") + "_" + (int) size);
+        this.textureId = Constants.id("font_" + name.toLowerCase().replaceAll("[^a-z0-9_]", "_") + "_" + (int) size);
 
         java.awt.Font font = awtFont.deriveFont(java.awt.Font.PLAIN, size * OVERSAMPLE);
         this.atlasImage = new BufferedImage(ATLAS_SIZE, ATLAS_SIZE, BufferedImage.TYPE_INT_ARGB);
@@ -127,9 +129,9 @@ public final class TTFFontRenderer {
     }
 
     private void ensureTextureUploaded() {
-        if (dynamicTexture != null) return;
+        if (textureResources != null) return;
         synchronized (this) {
-            if (dynamicTexture != null) return;
+            if (textureResources != null) return;
 
             BufferedImage atlas = atlasImage;
             if (atlas == null) return;
@@ -142,15 +144,16 @@ public final class TTFFontRenderer {
 
             atlasImage = null;
 
-            DynamicTexture tex = new DynamicTexture(() -> "Font_" + name, nativeImage);
-            Minecraft.getInstance().getTextureManager().register(textureId, tex);
-            this.dynamicTexture = tex;
+            TextureResources resources = TextureResources.from2dImage(() -> "Font_" + name, nativeImage);
+            nativeImage.close();
+            Minecraft.getInstance().getTextureManager().registerProvider(textureId, new ExternalTextureProvider(resources));
+            this.textureResources = resources;
         }
     }
 
     public GpuTextureView textureView() {
         ensureTextureUploaded();
-        return dynamicTexture.getTextureView();
+        return textureResources.textureView();
     }
 
     private Glyph getGlyph(char c) {
@@ -342,7 +345,7 @@ public final class TTFFontRenderer {
         }
 
         @Override
-        public RenderPipeline pipeline() {
+        public GuiPipeline pipeline() {
             return Pipelines.FONT;
         }
 

@@ -1,19 +1,22 @@
 package dev.render4u.gui.impl;
 
+import dev.render4u.Constants;
 import dev.render4u.config.ConfigManager;
 import dev.render4u.gui.ClickGuiScreen;
+import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.setting.ColorSetting;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.render.display.Draw;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.util.color.ColorMath;
+import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 import java.awt.Color;
 
 public class ColorSettingRender extends SettingRender {
-    private static final Identifier HUE_TEXTURE = Identifier.fromNamespaceAndPath("render4u", "textures/gui/hue.png");
+    public static final Identifier HUE_TEXTURE = Constants.id("textures/gui/hue.png");
 
     private ColorSetting open = null;
     private String activePart = "";
@@ -71,43 +74,43 @@ public class ColorSettingRender extends SettingRender {
     public void render(GuiGraphicsExtractor g, Setting<?> s, float x, float y, float w, float k, float a, float mx, float my, float dt) {
         ColorSetting cs = (ColorSetting) s;
         layout(cs, x, y, w, k);
-        Draw.text(g, MsdfFonts.SF_MEDIUM, cs.getName(), x, y + 5.0f * k, 10.0f * k, ColorMath.multiplyAlpha(0xFFE2E8F0, a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, cs.getDisplayName(), x, y + 5.0f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
         Draw.rect(g, prevX, prevY, prevW, prevH, 4.0f * k, ColorMath.multiplyAlpha(cs.get(), a));
-        Draw.border(g, prevX, prevY, prevW, prevH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(0x44FFFFFF, a));
-        float openProgress = gui.animValue("cp_open_" + cs.getName(), open == cs ? 1.0f : 0.0f, dt, 16.0f);
+        Draw.border(g, prevX, prevY, prevW, prevH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 68), a));
+        float openProgress = gui.animValue("cp_open_" + cs.getName(), open == cs ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
         if (openProgress <= 0.01f) return;
 
         float currentAlpha = a * openProgress;
         float[] hsb = cs.getHSB();
         int pureHue = Color.HSBtoRGB(hsb[0], 1.0f, 1.0f);
-        Draw.gradH(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, currentAlpha), ColorMath.multiplyAlpha(pureHue, currentAlpha));
-        Draw.gradV(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(0x00000000, currentAlpha), ColorMath.multiplyAlpha(0xFF000000, currentAlpha));
-        Draw.border(g, svX, svY, svW, svH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(0x33FFFFFF, currentAlpha));
+        Draw.gradH(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha), ColorMath.multiplyAlpha(pureHue, currentAlpha));
+        Draw.gradV(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.TRANSPARENT, currentAlpha), ColorMath.multiplyAlpha(ColorUtil.BLACK, currentAlpha));
+        Draw.border(g, svX, svY, svW, svH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), currentAlpha));
         float curSvX = Math.max(svX, Math.min(svX + svW, svX + hsb[1] * svW));
         float curSvY = Math.max(svY, Math.min(svY + svH, svY + (1.0f - hsb[2]) * svH));
-        Draw.circle(g, curSvX, curSvY, 4.5f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, currentAlpha));
-        Draw.circle(g, curSvX, curSvY, 3.5f * k, ColorMath.multiplyAlpha(cs.get() | 0xFF000000, currentAlpha));
-        Draw.image(g, HUE_TEXTURE, hueX, hueY, hueW, hueH, 3.0f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, currentAlpha));
-        Draw.border(g, hueX, hueY, hueW, hueH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(0x33FFFFFF, currentAlpha));
+        Draw.circle(g, curSvX, curSvY, 4.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
+        Draw.circle(g, curSvX, curSvY, 3.5f * k, ColorMath.multiplyAlpha(ColorUtil.opaque(cs.get()), currentAlpha));
+        Draw.image(g, HUE_TEXTURE, hueX, hueY, hueW, hueH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
+        Draw.border(g, hueX, hueY, hueW, hueH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), currentAlpha));
         float curHueX = Math.max(hueX, Math.min(hueX + hueW, hueX + hsb[0] * hueW));
-        Draw.rect(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, currentAlpha));
-        Draw.border(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(0x99000000, currentAlpha));
+        Draw.rect(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
+        Draw.border(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 153), currentAlpha));
         float lastY = hueY + hueH;
         if (cs.hasAlpha()) {
             float aRatio = Math.max(0.0f, Math.min(1.0f, cs.getAlpha() / 255.0f));
-            Draw.rect(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, ColorMath.multiplyAlpha(0xFF1E1E28, currentAlpha));
+            Draw.rect(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(30, 30, 40), currentAlpha));
             Draw.gradH(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k,
-                    ColorMath.multiplyAlpha(cs.get() & 0x00FFFFFF, currentAlpha),
-                    ColorMath.multiplyAlpha(cs.get() | 0xFF000000, currentAlpha));
-            Draw.border(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(0x33FFFFFF, currentAlpha));
+                    ColorMath.multiplyAlpha(ColorUtil.rgbOnly(cs.get()), currentAlpha),
+                    ColorMath.multiplyAlpha(ColorUtil.opaque(cs.get()), currentAlpha));
+            Draw.border(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), currentAlpha));
 
             float curAlphaX = Math.max(alphaX, Math.min(alphaX + alphaW, alphaX + aRatio * alphaW));
-            Draw.rect(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(0xFFFFFFFF, currentAlpha));
-            Draw.border(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(0x99000000, currentAlpha));
+            Draw.rect(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
+            Draw.border(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 153), currentAlpha));
             lastY = alphaY + alphaH;
         }
         String hex = cs.toHex();
-        Draw.text(g, MsdfFonts.SF_MEDIUM, hex, x, lastY + 6.0f * k, 8.5f * k, ColorMath.multiplyAlpha(0xFF94A3B8, currentAlpha));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, hex, x, lastY + 6.0f * k, 8.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(148, 163, 184), currentAlpha));
     }
 
     @Override

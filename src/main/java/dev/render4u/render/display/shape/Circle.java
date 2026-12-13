@@ -1,9 +1,9 @@
 package dev.render4u.render.display.shape;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.render4u.render.display.Pipelines;
 import dev.render4u.render.display.batch.DisplayBatcher;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import org.jspecify.annotations.Nullable;
 import org.joml.Matrix3x2f;
@@ -71,7 +71,7 @@ public final class Circle extends RectBuilder<Circle> {
         }
 
         @Override
-        public RenderPipeline pipeline() {
+        public GuiPipeline pipeline() {
             return Pipelines.CIRCLE;
         }
     }

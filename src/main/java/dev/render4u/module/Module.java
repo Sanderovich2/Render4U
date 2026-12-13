@@ -3,6 +3,7 @@ package dev.render4u.module;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.render4u.Render4U;
 import dev.render4u.module.setting.Setting;
+import dev.render4u.util.Lang;
 import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ public abstract class Module {
 
     private final String name;
     private final String description;
+    private String translationKey;
     private final Category category;
     private int key;
     private boolean enabled;
@@ -75,6 +77,30 @@ public abstract class Module {
     }
 
     public String getDescription() {
+        return description;
+    }
+
+    public void setTranslationKey(String translationKey) {
+        this.translationKey = translationKey;
+    }
+
+    public String getDisplayName() {
+        if (translationKey != null) {
+            String key = translationKey + ".name";
+            if (Lang.has(key)) {
+                return Lang.tr(key);
+            }
+        }
+        return name;
+    }
+
+    public String getDisplayDescription() {
+        if (translationKey != null) {
+            String key = translationKey + ".desc";
+            if (Lang.has(key)) {
+                return Lang.tr(key);
+            }
+        }
         return description;
     }
 

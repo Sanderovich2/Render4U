@@ -1,9 +1,9 @@
 package dev.render4u.util.color;
 
 public record Color(int argb) {
-    public static final Color WHITE = of(0xFFFFFFFF);
-    public static final Color BLACK = of(0xFF000000);
-    public static final Color TRANSPARENT = of(0x00000000);
+    public static final Color WHITE = of(ColorUtil.WHITE);
+    public static final Color BLACK = of(ColorUtil.BLACK);
+    public static final Color TRANSPARENT = of(ColorUtil.TRANSPARENT);
 
     public static Color hex(String hex) {
         return ColorUtil.hex(hex);
@@ -14,7 +14,7 @@ public record Color(int argb) {
     }
 
     public static Color rgb(int rgb) {
-        return of(0xFF000000 | rgb);
+        return of(ColorUtil.opaque(rgb));
     }
 
     public static Color rgb(int r, int g, int b) {
