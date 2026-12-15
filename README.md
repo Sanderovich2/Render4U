@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Minecraft-26.4-informational?style=flat-square&color=38BDF8" alt="Minecraft 26.4" />
   <img src="https://img.shields.io/badge/Fabric%20Loader-0.20.1-informational?style=flat-square&color=A855F7" alt="Fabric 0.20.1" />
   <img src="https://img.shields.io/badge/Java-25-orange?style=flat-square" alt="Java 25" />
-  <img src="https://img.shields.io/badge/Version-1.5.0-blue?style=flat-square" alt="Version 1.5.0" />
+  <img src="https://img.shields.io/badge/Version-1.5.1-blue?style=flat-square" alt="Version 1.5.1" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License" />
 </p>
 
@@ -73,10 +73,11 @@
   - TTF: векторные TrueType-шрифты через `TTFFontManager` с динамическим расчётом атласа.
   - Текстуры и GIF: декодирование и рендеринг анимированных GIF (`GifDecoder`, `GifTexture`), голов игроков со слоем шапки и корректной очисткой при перезагрузке ресурсов (`F3+T`).
 
-### 3D-рендеринг в мировых координатах (`Render3D` и `World3D`)
-- **`Render3D` (2D-оверлей с матричной проекцией)**: точное проецирование мировых координат в пространство текущего `GuiGraphicsExtractor` (`graphics.pose()`, `guiWidth()`, `guiHeight()`), трассеры (`drawTracer`, `draw2DLine`), каркасные 3D-боксы (`draw3DBox`), 2D/угловые рамки (`drawBox2D`, `drawCornerBox2D`) и неймтеги (`drawNametag`, `drawDistanceTag`).
+### 3D-рендеринг и мировые оверлеи (`Render3D`, `Render2D`, `World3D`)
+- **`Render3D` (матричная проекция и 3D-каркасы)**: проецирование мировых координат в пространство текущего `GuiGraphicsExtractor` (`project`, `projectBox`, `draw3DLine`, `draw3DBox`, `drawBox3D`).
+- **`Render2D` (2D-оверлей по мировым координатам)**: трассеры (`drawTracer`, `draw2DLine`), плоские и угловые рамки (`drawBox2D`, `drawCornerBox2D`), проецируемые элементы (`draw2DElement`) и неймтеги (`drawNametag`, `drawDistanceTag`).
 - **`World3D` (мировой 3D-рендер через `EventWorld3D`)**: залитые и контурные боксы (`filledBox`, `outlineBox`, `box`), круги, кольца и цилиндры (`filledCircle`, `ring`, `cylinderBand`), линии, стрелки, плоскости и world-space текст с выбором `depthTest` (`true` с тестом глубины или `false` сквозь блоки).
-- **`EntityRenderUtil`**: интерполяция хитбоксов по `partialTick` и готовые обёртки под оба пайплайна (`drawEntityBox2D`, `drawEntityBoxWorld`, `drawEntityRingWorld` и др.).
+- **`EntityRenderUtil`**: интерполяция хитбоксов по `partialTick` и готовые обёртки под `Render2D`, `Render3D` и `World3D` (`drawEntityBox2D`, `drawEntityBoxWorld`, `drawEntityRingWorld` и др.).
 
 ### Модульная архитектура, EventBus и команды
 - Быстрый диспетчер событий на базе аннотаций `@EventTarget` и низкоуровневых `MethodHandle`.
@@ -272,13 +273,14 @@ DisplayUtil.withScissor(graphics, x, y, 280.0F, 120.0F, () -> {
 
 ### 5. Отрисовка в трехмерном мире (Render3D и World3D)
 
-В `EventRender3D` (2D-оверлей по проекции в текущее пространство `graphics`):
+В `EventRender3D` (проекция 3D -> 2D через `Render3D` и 2D-оверлеи через `Render2D`):
 
 ```java
 Vector2f screen = Render3D.project(graphics, targetX, targetY, targetZ);
-Render3D.drawTracer(graphics, targetX, targetY, targetZ, ColorUtil.rgb(56, 189, 248), 1.5F);
-Render3D.drawBox2D(graphics, entity.getBoundingBox(), ColorUtil.rgb(34, 197, 94), 1.5F);
-Render3D.drawDistanceTag(graphics, "Enemy", targetX, targetY + 2.2, targetZ, ColorUtil.rgba(0, 0, 0, 170));
+Render3D.drawBox3D(graphics, entity.getBoundingBox(), ColorUtil.rgb(56, 189, 248), 1.5F);
+Render2D.drawTracer(graphics, targetX, targetY, targetZ, ColorUtil.rgb(56, 189, 248), 1.5F);
+Render2D.drawBox2D(graphics, entity.getBoundingBox(), ColorUtil.rgb(34, 197, 94), 1.5F);
+Render2D.drawDistanceTag(graphics, "Enemy", targetX, targetY + 2.2, targetZ, ColorUtil.rgba(0, 0, 0, 170));
 ```
 
 В `EventWorld3D` (нативные мировые 3D-примитивы с контролем `depthTest`):
@@ -331,7 +333,7 @@ dev/render4u/
 │   ├── drag/                    # Менеджер перетаскивания HUD-элементов (DragManager)
 │   ├── font/                    # Движки шрифтов MSDF и TTF
 │   ├── vulkan/                  # Адаптер совместимости и детекции Vulkan
-│   └── world/                   # 3D Render API (Render3D проекции и World3D с depthTest)
+│   └── world/                   # Render3D (проекция), Render2D (2D-оверлеи) и World3D (depthTest)
 ├── theme/                       # Менеджер базовых, пользовательских и градиентных тем
 └── util/                        # AnimUtil, ColorUtil, градиенты, локализация (Lang), KeyUtil
 ```
@@ -350,7 +352,7 @@ git clone https://github.com/Sanderovich2/Render4U.git
 cd Render4U
 ./gradlew build
 ```
-Готовый JAR-файл будет помещен в папку `build/libs/render4u-1.5.0.jar`.
+Готовый JAR-файл будет помещен в папку `build/libs/render4u-1.5.1.jar`.
 
 ### Запуск в среде разработки
 

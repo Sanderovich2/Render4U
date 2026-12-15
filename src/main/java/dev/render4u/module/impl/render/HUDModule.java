@@ -33,6 +33,9 @@ public final class HUDModule extends Module {
     public static final String ITEM_PING = "ping";
     public static final String ITEM_FPS = "fps";
     private static final String WATERMARK_DRAG_ID = "hud_watermark";
+    private static final int WM_BORDER_IDLE = ColorUtil.rgba(40, 46, 61, 46);
+    private static final int WM_SHADOW_IDLE = ColorUtil.rgba(0, 0, 0, 68);
+    private static final int WM_BG = ColorUtil.rgba(13, 15, 21, 200);
 
     public final BooleanSetting watermark = new BooleanSetting("Инфо-бар", true, "Показывать верхний инфо-бар");
     public final ModeSetting accentMode = new ModeSetting("Цвет акцента", ACCENT_THEME, List.of(ACCENT_THEME, ACCENT_CUSTOM), "Выбор цвета акцента: цвет темы или кастомный")
@@ -175,14 +178,14 @@ public final class HUDModule extends Module {
         float target = hovered ? 1.0f : 0.0f;
         wmHoverAnim = AnimUtil.approach(wmHoverAnim, target, dt, 14.0f);
 
-        int outlineLeft = ColorMath.lerp(ColorUtil.rgba(40, 46, 61, 46), ColorMath.multiplyAlpha(accent, 0.90f), wmHoverAnim);
-        int outlineRight = ColorMath.lerp(ColorUtil.rgba(40, 46, 61, 46), ColorMath.multiplyAlpha(accentSecond, 0.90f), wmHoverAnim);
-        int shadowCol = ColorMath.lerp(ColorUtil.rgba(0, 0, 0, 68), ColorMath.multiplyAlpha(Theme.current.flowMid(), 0.35f), wmHoverAnim);
+        int outlineLeft = ColorMath.lerp(WM_BORDER_IDLE, ColorMath.multiplyAlpha(accent, 0.90f), wmHoverAnim);
+        int outlineRight = ColorMath.lerp(WM_BORDER_IDLE, ColorMath.multiplyAlpha(accentSecond, 0.90f), wmHoverAnim);
+        int shadowCol = ColorMath.lerp(WM_SHADOW_IDLE, ColorMath.multiplyAlpha(Theme.current.flowMid(), 0.35f), wmHoverAnim);
 
         DrawRect.create()
                 .bounds(pillX, pillY, drawW, pillH)
                 .rounding(6.0f)
-                .bg(ColorUtil.rgba(13, 15, 21, 200))
+                .bg(WM_BG)
                 .blur(2)
                 .glass(true)
                 .shadow(10.0f + wmHoverAnim * 4.0f, 0.0f, 0.0f, shadowCol)
@@ -207,7 +210,7 @@ public final class HUDModule extends Module {
                 .render(g);
         curX += titleW + divSpacing;
 
-        int infoColor = ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), alpha);
+        int infoColor = ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, alpha);
         for (String item : order) {
             if (!isWatermarkItemEnabled(item)) continue;
 
@@ -254,7 +257,7 @@ public final class HUDModule extends Module {
     }
 
     private float drawDivider(GuiGraphicsExtractor g, float curX, float pillY, float pillH, float divW, float divSpacing, float alpha) {
-        Draw.rect(g, curX, pillY + 5.0f, divW, pillH - 10.0f, 0.5f, ColorUtil.rgba(255, 255, 255, Math.round(34 * alpha)));
+        Draw.rect(g, curX, pillY + 5.0f, divW, pillH - 10.0f, 0.5f, ColorMath.multiplyAlpha(GuiStyle.BORDER_MODAL, alpha));
         return curX + divW + divSpacing;
     }
 }

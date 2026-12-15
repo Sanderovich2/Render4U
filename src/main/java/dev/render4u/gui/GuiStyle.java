@@ -48,21 +48,53 @@ public final class GuiStyle {
     public static final int BG_BUTTON = ColorUtil.rgb(34, 38, 54);
     public static final int BG_BUTTON_HOVER = ColorUtil.rgb(46, 52, 72);
     public static final int BG_TRACK = ColorUtil.rgb(42, 46, 61);
+    public static final int BG_TRACK_EMPTY = ColorUtil.rgb(34, 34, 46);
+    public static final int BG_ALPHA_CHECKER = ColorUtil.rgb(30, 30, 40);
+    public static final int BG_EDIT_INPUT = ColorUtil.rgb(30, 34, 53);
+    public static final int BG_BTN_IDLE = ColorUtil.rgb(36, 43, 59);
+    public static final int BG_BTN_HOVER = ColorUtil.rgb(53, 61, 80);
     public static final int BG_ROW_HOVER = ColorUtil.rgba(255, 255, 255, 20);
     public static final int BG_TOGGLE_OFF = ColorUtil.rgb(12, 15, 22);
+    public static final int BG_CHIP_TILE = ColorUtil.rgba(255, 255, 255, 16);
+    public static final int BG_CHIP_ACTIVE = ColorUtil.rgba(255, 255, 255, 30);
+    public static final int BG_ADD_TILE = ColorUtil.rgba(255, 255, 255, 18);
     public static final int TEXT_PRIMARY = ColorUtil.rgb(226, 232, 240);
     public static final int TEXT_SECONDARY = ColorUtil.rgb(203, 213, 225);
     public static final int TEXT_BRIGHT = ColorUtil.rgb(214, 221, 232);
+    public static final int TEXT_CHIP_IDLE = ColorUtil.rgb(209, 213, 219);
     public static final int TEXT_MUTED = ColorUtil.rgb(148, 163, 184);
     public static final int TEXT_SUBTLE = ColorUtil.rgb(156, 163, 175);
+    public static final int TEXT_KNOB_IDLE = ColorUtil.rgb(150, 156, 168);
+    public static final int TEXT_CLOSE_IDLE = ColorUtil.rgb(136, 146, 176);
+    public static final int TEXT_SUB_DESC = ColorUtil.rgb(117, 130, 152);
     public static final int TEXT_ICON_DIM = ColorUtil.rgb(114, 115, 121);
+    public static final int TEXT_CRUMB_INACTIVE = ColorUtil.rgb(107, 114, 128);
     public static final int TEXT_DIM = ColorUtil.rgb(100, 116, 139);
+    public static final int TEXT_SECTION = ColorUtil.rgb(91, 100, 118);
+    public static final int TEXT_CRUMB_DIV = ColorUtil.rgb(75, 85, 99);
     public static final int TEXT_DARK_ACCENT = ColorUtil.rgb(27, 19, 51);
     public static final int BORDER_SUBTLE = ColorUtil.rgba(255, 255, 255, 24);
+    public static final int BORDER_WINDOW = ColorUtil.rgba(255, 255, 255, 32);
     public static final int BORDER_MODAL = ColorUtil.rgba(255, 255, 255, 34);
+    public static final int BORDER_ADD_BADGE = ColorUtil.rgba(255, 255, 255, 42);
+    public static final int BORDER_CONTROL = ColorUtil.rgba(255, 255, 255, 51);
+    public static final int BORDER_INPUT_HOVER = ColorUtil.rgba(255, 255, 255, 53);
     public static final int BORDER_HOVER = ColorUtil.rgba(255, 255, 255, 56);
+    public static final int BORDER_PICKER = ColorUtil.rgba(255, 255, 255, 68);
     public static final int BORDER_BRIGHT = ColorUtil.rgba(255, 255, 255, 70);
+    public static final int BORDER_HOVER_BRIGHT = ColorUtil.rgba(255, 255, 255, 102);
     public static final int BORDER_CARD = ColorUtil.rgba(45, 56, 77, 34);
+    public static final int BORDER_SEARCH_IDLE = ColorUtil.rgba(46, 56, 77, 34);
+    public static final int DANGER_BG = ColorUtil.rgba(239, 68, 68, 51);
+    public static final int DANGER_BG_HOVER = ColorUtil.rgba(239, 68, 68, 79);
+    public static final int DANGER_TEXT = ColorUtil.rgb(248, 113, 113);
+    public static final int DANGER_TEXT_SOFT = ColorUtil.rgb(252, 165, 165);
+    public static final int SHADOW_CARD = ColorUtil.rgba(0, 0, 0, 64);
+    public static final int SHADOW_CARD_HOVER = ColorUtil.rgba(0, 0, 0, 80);
+    public static final int SHADOW_SCRIM = ColorUtil.rgba(0, 0, 0, 96);
+    public static final int SHADOW_WINDOW_SCRIM = ColorUtil.rgba(0, 0, 0, 140);
+    public static final int SHADOW_TOOLTIP = ColorUtil.rgba(0, 0, 0, 153);
+    public static final int SHADOW_WINDOW = ColorUtil.rgba(0, 0, 0, 165);
     public static final int SHADOW_DARK = ColorUtil.rgba(0, 0, 0, 185);
     public static final int SHADOW_POPUP = ColorUtil.rgba(0, 0, 0, 221);
 
@@ -186,13 +218,17 @@ public final class GuiStyle {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
+    public static int hoverOutlineColor(int idleColor, int accentColor, float hoverProgress) {
+        return ColorMath.lerp(idleColor, ColorMath.multiplyAlpha(accentColor, 0.55f), hoverProgress);
+    }
+
     public static void drawCloseCross(GuiGraphicsExtractor g, float cx, float cy, float halfSize, float thickness, int color) {
         Draw.line(g, cx - halfSize, cy - halfSize, cx + halfSize, cy + halfSize, thickness, color);
         Draw.line(g, cx + halfSize, cy - halfSize, cx - halfSize, cy + halfSize, thickness, color);
     }
 
     public static void drawModalBackdrop(GuiGraphicsExtractor g, float w, float h, float alpha) {
-        Draw.rect(g, 0, 0, w, h, 0, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 96), alpha));
+        Draw.rect(g, 0, 0, w, h, 0, ColorMath.multiplyAlpha(SHADOW_SCRIM, alpha));
     }
 
     public static void drawModalShell(GuiGraphicsExtractor g, float x, float y, float w, float h, float k, float alpha) {
@@ -200,7 +236,7 @@ public final class GuiStyle {
                 .bounds(x, y, w, h)
                 .rounding(14.0f * k)
                 .bg(BG_MODAL)
-                .shadow(28.0f * k, 0.0f, 8.0f * k, ColorUtil.rgba(0, 0, 0, 221))
+                .shadow(28.0f * k, 0.0f, 8.0f * k, SHADOW_POPUP)
                 .outline(1.0f, BORDER_MODAL)
                 .alpha(alpha)
                 .render(g);

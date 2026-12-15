@@ -120,8 +120,8 @@
   "onboarding.doc3.p3": "Цвета задавайте через ColorUtil.rgb / rgba, а текущие цвета темы с переливом берите из Theme.current.flowFirst() и flowSecond().",
 
   "onboarding.doc4.title": "События и 3D-проекция",
-  "onboarding.doc4.subtitle": "Работа с шиной событий и утилитой Render3D.",
+  "onboarding.doc4.subtitle": "Работа с шиной событий, Render3D и Render2D.",
   "onboarding.doc4.p1": "Основные события в пакете core.event.impl: EventTick (тики), EventKey (клавиши), EventDisplay (2D HUD) и EventRender3D (мир).",
   "onboarding.doc4.p2": "Отдельный слушатель вне модуля можно повесить вручную вызовом Render4U.getEventBus().register(handler).",
-  "onboarding.doc4.p3": "Render3D.project(graphics, x, y, z) переводит мировые координаты на экран, а drawBox3D и drawDistanceTag рисуют 3D-рамки и метки."
+  "onboarding.doc4.p3": "Render3D отвечает за проекцию и 3D-рамки (project, drawBox3D), а Render2D — за 2D-рамки, трассеры и метки (drawBox2D, drawDistanceTag)."
 }

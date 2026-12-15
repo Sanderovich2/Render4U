@@ -19,29 +19,29 @@ public final class EntityRenderUtil {
 
     public static void drawEntityBox2D(GuiGraphicsExtractor graphics, Entity entity, float partialTick, int color, float thickness) {
         AABB box = entityBox(entity, partialTick);
-        Render3D.drawBox2D(graphics, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color, thickness);
+        Render2D.drawBox2D(graphics, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color, thickness);
     }
 
     public static void drawEntityCornerBox2D(GuiGraphicsExtractor graphics, Entity entity, float partialTick, int color, float thickness, float cornerLength) {
         AABB box = entityBox(entity, partialTick);
-        Render3D.drawCornerBox2D(graphics, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color, thickness, cornerLength);
+        Render2D.drawCornerBox2D(graphics, box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ, color, thickness, cornerLength);
     }
 
     public static void drawEntityTracer(GuiGraphicsExtractor graphics, Entity entity, float partialTick, int color, float thickness) {
         Vec3 center = entityBox(entity, partialTick).getCenter();
-        Render3D.drawTracer(graphics, center.x, center.y, center.z, color, thickness);
+        Render2D.drawTracer(graphics, center.x, center.y, center.z, color, thickness);
     }
 
     public static void drawEntityNametag(GuiGraphicsExtractor graphics, Entity entity, float partialTick, int textColor, int bgColor) {
         AABB box = entityBox(entity, partialTick);
         Vec3 center = box.getCenter();
-        Render3D.drawNametag(graphics, entity.getName().getString(), center.x, box.maxY + 0.3, center.z, textColor, bgColor);
+        Render2D.drawNametag(graphics, entity.getName().getString(), center.x, box.maxY + 0.3, center.z, textColor, bgColor);
     }
 
     public static void drawEntityNametag(GuiGraphicsExtractor graphics, TTFFont font, Entity entity, float partialTick, float size, int textColor, int bgColor) {
         AABB box = entityBox(entity, partialTick);
         Vec3 center = box.getCenter();
-        Render3D.drawNametag(graphics, font, entity.getName().getString(), center.x, box.maxY + 0.3, center.z, size, textColor, bgColor);
+        Render2D.drawNametag(graphics, font, entity.getName().getString(), center.x, box.maxY + 0.3, center.z, size, textColor, bgColor);
     }
 
     public static void drawBlockBox3D(GuiGraphicsExtractor graphics, BlockPos pos, int color, float thickness) {

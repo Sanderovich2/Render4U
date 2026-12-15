@@ -8,6 +8,7 @@ import dev.render4u.module.setting.ColorSetting;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.render.display.Draw;
 import dev.render4u.render.font.msdf.MsdfFonts;
+import dev.render4u.theme.Theme;
 import dev.render4u.util.color.ColorMath;
 import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -74,9 +75,15 @@ public class ColorSettingRender extends SettingRender {
     public void render(GuiGraphicsExtractor g, Setting<?> s, float x, float y, float w, float k, float a, float mx, float my, float dt) {
         ColorSetting cs = (ColorSetting) s;
         layout(cs, x, y, w, k);
-        Draw.text(g, MsdfFonts.SF_MEDIUM, cs.getDisplayName(), x, y + 5.0f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, cs.getDisplayName(), x, y + 5.0f * k, 10.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, a));
+        boolean prevHovered = GuiStyle.isHovered(prevX, prevY, prevW, prevH, mx, my);
+        float prevHov = gui.animSettingValue("cp_hov_" + cs.getConfigKey(), (prevHovered || open == cs) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        int accent = Theme.current.flowFirst();
+        int accentSecond = Theme.current.flowSecond();
         Draw.rect(g, prevX, prevY, prevW, prevH, 4.0f * k, ColorMath.multiplyAlpha(cs.get(), a));
-        Draw.border(g, prevX, prevY, prevW, prevH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 68), a));
+        Draw.borderH(g, prevX, prevY, prevW, prevH, 4.0f * k, 1.0f,
+                ColorMath.multiplyAlpha(GuiStyle.hoverOutlineColor(GuiStyle.BORDER_BRIGHT, accent, prevHov), a),
+                ColorMath.multiplyAlpha(GuiStyle.hoverOutlineColor(GuiStyle.BORDER_BRIGHT, accentSecond, prevHov), a));
         float openProgress = gui.animSettingValue("cp_open_" + cs.getConfigKey(), open == cs ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
         if (openProgress <= 0.01f) return;
 
@@ -85,32 +92,32 @@ public class ColorSettingRender extends SettingRender {
         int pureHue = Color.HSBtoRGB(hsb[0], 1.0f, 1.0f);
         Draw.gradH(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha), ColorMath.multiplyAlpha(pureHue, currentAlpha));
         Draw.gradV(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.TRANSPARENT, currentAlpha), ColorMath.multiplyAlpha(ColorUtil.BLACK, currentAlpha));
-        Draw.border(g, svX, svY, svW, svH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), currentAlpha));
+        Draw.border(g, svX, svY, svW, svH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.BORDER_CONTROL, currentAlpha));
         float curSvX = Math.max(svX, Math.min(svX + svW, svX + hsb[1] * svW));
         float curSvY = Math.max(svY, Math.min(svY + svH, svY + (1.0f - hsb[2]) * svH));
         Draw.circle(g, curSvX, curSvY, 4.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
         Draw.circle(g, curSvX, curSvY, 3.5f * k, ColorMath.multiplyAlpha(ColorUtil.opaque(cs.get()), currentAlpha));
         Draw.image(g, HUE_TEXTURE, hueX, hueY, hueW, hueH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
-        Draw.border(g, hueX, hueY, hueW, hueH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), currentAlpha));
+        Draw.border(g, hueX, hueY, hueW, hueH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.BORDER_CONTROL, currentAlpha));
         float curHueX = Math.max(hueX, Math.min(hueX + hueW, hueX + hsb[0] * hueW));
         Draw.rect(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
-        Draw.border(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 153), currentAlpha));
+        Draw.border(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.SHADOW_TOOLTIP, currentAlpha));
         float lastY = hueY + hueH;
         if (cs.hasAlpha()) {
             float aRatio = Math.max(0.0f, Math.min(1.0f, cs.getAlpha() / 255.0f));
-            Draw.rect(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(30, 30, 40), currentAlpha));
+            Draw.rect(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, ColorMath.multiplyAlpha(GuiStyle.BG_ALPHA_CHECKER, currentAlpha));
             Draw.gradH(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k,
                     ColorMath.multiplyAlpha(ColorUtil.rgbOnly(cs.get()), currentAlpha),
                     ColorMath.multiplyAlpha(ColorUtil.opaque(cs.get()), currentAlpha));
-            Draw.border(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), currentAlpha));
+            Draw.border(g, alphaX, alphaY, alphaW, alphaH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.BORDER_CONTROL, currentAlpha));
 
             float curAlphaX = Math.max(alphaX, Math.min(alphaX + alphaW, alphaX + aRatio * alphaW));
             Draw.rect(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, currentAlpha));
-            Draw.border(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 153), currentAlpha));
+            Draw.border(g, curAlphaX - 1.5f * k, alphaY - 1.5f * k, 3.0f * k, alphaH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.SHADOW_TOOLTIP, currentAlpha));
             lastY = alphaY + alphaH;
         }
         String hex = cs.toHex();
-        Draw.text(g, MsdfFonts.SF_MEDIUM, hex, x, lastY + 6.0f * k, 8.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(148, 163, 184), currentAlpha));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, hex, x, lastY + 6.0f * k, 8.5f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_MUTED, currentAlpha));
     }
 
     @Override

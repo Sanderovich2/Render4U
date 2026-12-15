@@ -65,7 +65,7 @@ public class NumberSettingRender extends SettingRender {
 
         int accent = Theme.current.flowFirst();
         int accentSecond = Theme.current.flowSecond();
-        Draw.text(g, MsdfFonts.SF_MEDIUM, ns.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, ns.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, a));
 
         boolean editing = (editingSetting == ns);
         String valStr = editing ? inputBuffer : ns.getFormattedValue();
@@ -76,14 +76,15 @@ public class NumberSettingRender extends SettingRender {
         float valBoxW = valW + 8.0f * k;
         float valBoxH = 13.0f * k;
 
-        boolean valHovered = GuiStyle.isHovered(valBoxX, valBoxY, valBoxW, valBoxH, mx, my);
+        boolean valHovered = !editing && GuiStyle.isHovered(valBoxX, valBoxY, valBoxW, valBoxH, mx, my);
+        float valHov = gui.animSettingValue("num_val_hov_" + ns.getConfigKey(), valHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
         if (editing) {
             DrawRect.create()
                     .bounds(valBoxX, valBoxY, valBoxW, valBoxH)
                     .rounding(3.0f * k)
-                    .bg(ColorUtil.rgb(30, 34, 53))
-                    .outlineGradientH(0.9f * k, accent, accentSecond)
+                    .bg(GuiStyle.BG_EDIT_INPUT)
+                    .outlineGradientH(1.0f, accent, accentSecond)
                     .alpha(a)
                     .render(g);
 
@@ -92,8 +93,18 @@ public class NumberSettingRender extends SettingRender {
             Draw.text(g, MsdfFonts.SF_MEDIUM, valStr, valBoxX + 4.0f * k, y, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, a));
             Draw.text(g, MsdfFonts.SF_MEDIUM, "|", curX + 1.0f * k, y, 9.5f * k, ColorMath.multiplyAlpha(accent, pulse * a));
         } else {
+            if (valHov > 0.01f) {
+                DrawRect.create()
+                        .bounds(valBoxX, valBoxY, valBoxW, valBoxH)
+                        .rounding(3.0f * k)
+                        .bg(ColorMath.multiplyAlpha(GuiStyle.BORDER_SUBTLE, valHov))
+                        .outlineGradientH(1.0f,
+                                GuiStyle.hoverOutlineColor(ColorUtil.TRANSPARENT, accent, valHov),
+                                GuiStyle.hoverOutlineColor(ColorUtil.TRANSPARENT, accentSecond, valHov))
+                        .alpha(a)
+                        .render(g);
+            }
             if (valHovered) {
-                Draw.rect(g, valBoxX, valBoxY, valBoxW, valBoxH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 24), a));
                 Draw.text(g, MsdfFonts.SF_MEDIUM, valStr, x + w - valW, y, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, a));
             } else {
                 Text.of(MsdfFonts.SF_MEDIUM, valStr, x + w - valW, y, 9.5f * k)
@@ -102,7 +113,7 @@ public class NumberSettingRender extends SettingRender {
             }
         }
 
-        Draw.rect(g, slX, slY, w, sliderH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(34, 34, 46), a));
+        Draw.rect(g, slX, slY, w, sliderH, 3.0f * k, ColorMath.multiplyAlpha(GuiStyle.BG_TRACK_EMPTY, a));
 
         float targetT = (float) ((ns.get() - ns.getMin()) / (ns.getMax() - ns.getMin()));
         targetT = Math.max(0.0f, Math.min(1.0f, targetT));

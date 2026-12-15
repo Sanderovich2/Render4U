@@ -32,18 +32,21 @@ public class BooleanSettingRender extends SettingRender {
         float hv = gui.animSettingValue("bshov_" + bs.getConfigKey(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_UI);
         float tog = gui.animSettingValue("bstog_" + bs.getConfigKey(), bs.isEnabled() ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
+        int accent = Theme.current.flowFirst();
+        int accentSecond = Theme.current.flowSecond();
         int boxBg = ColorMath.lerp(GuiStyle.BG_SURFACE, GuiStyle.BG_SURFACE_HOVER, hv);
-        int boxBorder = ColorMath.lerp(GuiStyle.BORDER_SUBTLE, ColorUtil.rgba(255, 255, 255, 53), hv);
+        int boxBorderLeft = GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accent, hv);
+        int boxBorderRight = GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accentSecond, hv);
         DrawRect.create()
                 .bounds(x, y, w, rh)
                 .rounding(7.0f * k)
                 .bg(boxBg)
-                .outline(1.0f, boxBorder)
+                .outlineGradientH(1.0f, boxBorderLeft, boxBorderRight)
                 .alpha(a)
                 .render(g);
 
         float fontSize = 10.0f * k;
-        int textCol = ColorMath.lerp(ColorUtil.rgb(203, 213, 225), ColorUtil.WHITE, hv);
+        int textCol = ColorMath.lerp(GuiStyle.TEXT_SECONDARY, ColorUtil.WHITE, hv);
         Draw.text(g, MsdfFonts.SF_MEDIUM, bs.getDisplayName(), x + (10.0f + 1.8f * hv) * k, y + (rh - fontSize) / 2.0f, fontSize, ColorMath.multiplyAlpha(textCol, a));
 
         float sw = 28.0f * k;
@@ -51,12 +54,9 @@ public class BooleanSettingRender extends SettingRender {
         float sx = x + w - 10.0f * k - sw;
         float sy = y + (rh - sh) / 2.0f;
 
-        int accent = Theme.current.flowFirst();
-        int accentSecond = Theme.current.flowSecond();
-        int toggleOff = ColorUtil.rgb(12, 15, 22);
-        int trackLeft = ColorMath.lerp(toggleOff, accent, tog);
-        int trackRight = ColorMath.lerp(toggleOff, accentSecond, tog);
-        int trackBorder = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 34), ColorUtil.TRANSPARENT_WHITE, tog);
+        int trackLeft = ColorMath.lerp(GuiStyle.BG_TOGGLE_OFF, accent, tog);
+        int trackRight = ColorMath.lerp(GuiStyle.BG_TOGGLE_OFF, accentSecond, tog);
+        int trackBorder = ColorMath.lerp(GuiStyle.BORDER_MODAL, ColorUtil.TRANSPARENT_WHITE, tog);
 
         DrawRect.create()
                 .bounds(sx, sy, sw, sh)
@@ -71,7 +71,7 @@ public class BooleanSettingRender extends SettingRender {
         float knobW = knob + stretch;
         float knobX = sx + 2.0f * k + (sw - knobW - 4.0f * k) * tog;
         float knobY = sy + 2.0f * k;
-        int knobCol = ColorMath.lerp(ColorUtil.rgb(150, 156, 168), ColorUtil.WHITE, tog);
+        int knobCol = ColorMath.lerp(GuiStyle.TEXT_KNOB_IDLE, ColorUtil.WHITE, tog);
         Draw.rect(g, knobX, knobY, knobW, knob, knob / 2.0f, ColorMath.multiplyAlpha(knobCol, a));
     }
 

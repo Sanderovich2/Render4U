@@ -59,7 +59,7 @@ public class OnboardingScreen extends Screen {
     private static final int FLAG_US_RED = ColorUtil.rgb(185, 34, 52);
     private static final int FLAG_US_BLUE = ColorUtil.rgb(46, 59, 114);
     private static final Set<String> CODE_KEYWORDS = Set.of("public", "class", "extends", "new", "super", "void", "true", "false", "return");
-    private static final Set<String> CODE_TYPES = Set.of("Module", "BooleanSetting", "Category", "EventDisplay", "EventRender3D", "DrawRect", "ColorUtil", "Text", "MsdfFonts", "Render3D", "Vector2f", "Theme");
+    private static final Set<String> CODE_TYPES = Set.of("Module", "BooleanSetting", "Category", "EventDisplay", "EventRender3D", "DrawRect", "ColorUtil", "Text", "MsdfFonts", "Render2D", "Render3D", "Vector2f", "Theme");
     private static final String DOCS_RESOURCE = "/assets/" + Constants.getModId() + "/onboarding_docs.json";
     private static final Map<String, String[]> CODE_SLIDES = loadCodeSlides();
 

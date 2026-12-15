@@ -6,7 +6,9 @@ import dev.render4u.gui.GuiStyle;
 import dev.render4u.module.setting.ModeSetting;
 import dev.render4u.module.setting.Setting;
 import dev.render4u.render.display.Draw;
+import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
+import dev.render4u.render.font.msdf.Text;
 import dev.render4u.theme.Theme;
 import dev.render4u.util.color.ColorMath;
 import dev.render4u.util.color.ColorUtil;
@@ -46,7 +48,7 @@ public class ModeSettingRender extends SettingRender {
         float labelH = 14.0f * k;
         float chipH = 18.0f * k;
         float gap = 5.0f * k;
-        Draw.text(g, MsdfFonts.SF_MEDIUM, ms.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, ms.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, a));
 
         float curX = x;
         float curY = y + labelH + 4.0f * k;
@@ -71,15 +73,26 @@ public class ModeSettingRender extends SettingRender {
             int baseBg = ColorMath.lerp(GuiStyle.BG_CONTROL, GuiStyle.BG_CONTROL_HOVER, hov);
             int chipLeft = ColorMath.lerp(baseBg, accent, sel);
             int chipRight = ColorMath.lerp(baseBg, accentSecond, sel);
+            int borderLeft = ColorMath.lerp(GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accent, hov), accent, sel);
+            int borderRight = ColorMath.lerp(GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accentSecond, hov), accentSecond, sel);
             int textCol = ColorMath.lerp(
-                    ColorMath.lerp(ColorUtil.rgb(209, 213, 219), ColorUtil.WHITE, hov),
+                    ColorMath.lerp(GuiStyle.TEXT_CHIP_IDLE, ColorUtil.WHITE, hov),
                     GuiStyle.TEXT_DARK_ACCENT,
                     sel
             );
 
             float drawY = curY - (hov * 0.7f + sel * 0.6f) * k;
-            Draw.gradH(g, curX, drawY, chipW, chipH, GuiStyle.CONTROL_ROUNDING * k, ColorMath.multiplyAlpha(chipLeft, a), ColorMath.multiplyAlpha(chipRight, a));
-            Draw.text(g, isSel ? MsdfFonts.SF_SEMIBOLD : MsdfFonts.SF_MEDIUM, modeLabel, curX + 7.0f * k, drawY + 4.0f * k, 8.5f * k, ColorMath.multiplyAlpha(textCol, a));
+            DrawRect.create()
+                    .bounds(curX, drawY, chipW, chipH)
+                    .rounding(GuiStyle.CONTROL_ROUNDING * k)
+                    .bgGradientH(chipLeft, chipRight)
+                    .outlineGradientH(1.0f, borderLeft, borderRight)
+                    .alpha(a)
+                    .render(g);
+            Text.of(isSel ? MsdfFonts.SF_SEMIBOLD : MsdfFonts.SF_MEDIUM, modeLabel, 0.0f, 0.0f, 8.5f * k)
+                    .centered(curX + chipW * 0.5f, drawY + chipH * 0.5f)
+                    .color(ColorMath.multiplyAlpha(textCol, a))
+                    .render(g);
 
             curX += chipW + gap;
         }

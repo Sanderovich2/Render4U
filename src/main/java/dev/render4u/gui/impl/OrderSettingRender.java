@@ -30,6 +30,10 @@ public class OrderSettingRender extends SettingRender {
     private static final float RESET_PAD_X = 8.0f;
     private static final float RESET_HEIGHT = 13.0f;
     private static final float SLOT_ANIM_SPEED = 22.0f;
+    private static final int TRAY_SECTION_IDLE = ColorUtil.rgb(91, 100, 118);
+    private static final int CHIP_IDLE_BORDER = ColorUtil.rgba(255, 255, 255, 28);
+    private static final int CHIP_TEXT_IDLE = ColorUtil.rgb(209, 213, 219);
+    private static final int CHIP_DRAG_SHADOW = ColorUtil.rgba(0, 0, 0, 120);
 
     private OrderSetting draggingSetting = null;
     private String draggingItem = null;
@@ -123,7 +127,7 @@ public class OrderSettingRender extends SettingRender {
         int accent = Theme.current.flowFirst();
         int accentSecond = Theme.current.flowSecond();
 
-        Draw.text(g, MsdfFonts.SF_MEDIUM, os.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, os.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, a));
 
         boolean modified = !os.isDefault();
         float[] rb = resetBounds(x, y, w, k);
@@ -133,8 +137,8 @@ public class OrderSettingRender extends SettingRender {
 
         float bgVis = Math.max(modAnim * 0.45f, resetHov);
         if (bgVis > 0.01f) {
-            int bgLeft = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 20), ColorMath.multiplyAlpha(accent, 0.24f), resetHov);
-            int bgRight = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 20), ColorMath.multiplyAlpha(accentSecond, 0.24f), resetHov);
+            int bgLeft = ColorMath.lerp(GuiStyle.BG_ROW_HOVER, ColorMath.multiplyAlpha(accent, 0.24f), resetHov);
+            int bgRight = ColorMath.lerp(GuiStyle.BG_ROW_HOVER, ColorMath.multiplyAlpha(accentSecond, 0.24f), resetHov);
             Draw.gradH(g, rb[0], rb[1], rb[2], rb[3], 3.5f * k,
                     ColorMath.multiplyAlpha(bgLeft, a * bgVis), ColorMath.multiplyAlpha(bgRight, a * bgVis));
         }
@@ -143,15 +147,15 @@ public class OrderSettingRender extends SettingRender {
         float labelX = rb[0] + (RESET_PAD_X * 0.5f) * k;
         float labelY = y + 0.8f * k;
         if (modAnim > 0.05f && resetHov < 0.99f) {
-            int colLeft = ColorMath.lerp(ColorUtil.rgb(100, 116, 139), accent, modAnim);
-            int colRight = ColorMath.lerp(ColorUtil.rgb(100, 116, 139), accentSecond, modAnim);
+            int colLeft = ColorMath.lerp(GuiStyle.TEXT_DIM, accent, modAnim);
+            int colRight = ColorMath.lerp(GuiStyle.TEXT_DIM, accentSecond, modAnim);
             colLeft = ColorMath.lerp(colLeft, ColorUtil.WHITE, resetHov);
             colRight = ColorMath.lerp(colRight, ColorUtil.WHITE, resetHov);
             Text.of(MsdfFonts.SF_MEDIUM, resetLabel, labelX, labelY, RESET_FONT_SIZE * k)
                     .horizontalGradient(ColorMath.multiplyAlpha(colLeft, a), ColorMath.multiplyAlpha(colRight, a))
                     .render(g);
         } else {
-            int idleCol = ColorMath.lerp(ColorUtil.rgb(91, 100, 118), ColorUtil.WHITE, resetHov);
+            int idleCol = ColorMath.lerp(TRAY_SECTION_IDLE, ColorUtil.WHITE, resetHov);
             Draw.text(g, MsdfFonts.SF_MEDIUM, resetLabel, labelX, labelY, RESET_FONT_SIZE * k,
                     ColorMath.multiplyAlpha(idleCol, a * (0.75f + 0.25f * modAnim)));
         }
@@ -159,8 +163,8 @@ public class OrderSettingRender extends SettingRender {
         DrawRect.create()
                 .bounds(x, layout.trayY, w, layout.trayH)
                 .rounding(7.0f * k)
-                .bg(ColorUtil.rgba(20, 24, 36, 64))
-                .outline(1.0f, ColorUtil.rgba(255, 255, 255, 24))
+                .bg(GuiStyle.BG_SURFACE)
+                .outline(1.0f, GuiStyle.BORDER_SUBTLE)
                 .alpha(a)
                 .render(g);
 
@@ -181,7 +185,8 @@ public class OrderSettingRender extends SettingRender {
                 draggedSlot = slot;
                 continue;
             }
-            renderChip(g, os, slot, drawX, drawY, k, a, dt, false, accent, accentSecond);
+            boolean chipHovered = !isDraggingThis && GuiStyle.isHovered(drawX, drawY, slot.w(), slot.h(), mx, my);
+            renderChip(g, os, slot, drawX, drawY, k, a, dt, chipHovered, false, accent, accentSecond);
         }
 
         if (draggedSlot != null) {
@@ -191,33 +196,36 @@ public class OrderSettingRender extends SettingRender {
             float maxDragY = layout.trayY + layout.trayH - TRAY_PAD * k - draggedSlot.h();
             float drawX = Math.max(minDragX, Math.min(maxDragX, dragMouseX - dragOffsetX));
             float drawY = Math.max(minDragY, Math.min(maxDragY, dragMouseY - dragOffsetY));
-            renderChip(g, os, draggedSlot, drawX, drawY, k, a, dt, true, accent, accentSecond);
+            renderChip(g, os, draggedSlot, drawX, drawY, k, a, dt, true, true, accent, accentSecond);
         }
     }
 
     private void renderChip(GuiGraphicsExtractor g, OrderSetting os, Slot slot, float drawX, float drawY,
                             float k, float a, float dt,
-                            boolean isDragged, int accent, int accentSecond) {
+                            boolean isHovered, boolean isDragged, int accent, int accentSecond) {
+        float hov = gui.animSettingValue("ord_hov_" + os.getConfigKey() + "_" + slot.item(), isHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
         float dragLift = gui.animSettingValue("ord_drag_" + os.getConfigKey() + "_" + slot.item(), isDragged ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        float chipAlpha = a * (os.isItemActive(slot.item()) || isDragged ? 1.0f : 0.55f);
-        int bgLeft = ColorMath.lerp(ColorUtil.rgb(45, 42, 59), ColorUtil.rgb(58, 54, 78), dragLift);
+        float chipAlpha = a * (os.isItemActive(slot.item()) || isDragged || hov > 0.05f ? 1.0f : 0.55f);
+        int bgLeft = ColorMath.lerp(GuiStyle.BG_CONTROL, GuiStyle.BG_CONTROL_HOVER, Math.max(dragLift, hov));
         int bgRight = ColorMath.lerp(bgLeft, ColorMath.multiplyAlpha(accentSecond, 0.35f), dragLift * 0.65f);
-        int borderLeft = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 28), accent, dragLift);
-        int borderRight = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 28), accentSecond, dragLift);
+        int hoverBorderLeft = GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accent, hov);
+        int hoverBorderRight = GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accentSecond, hov);
+        int borderLeft = ColorMath.lerp(hoverBorderLeft, accent, dragLift);
+        int borderRight = ColorMath.lerp(hoverBorderRight, accentSecond, dragLift);
 
         DrawRect chip = DrawRect.create()
                 .bounds(drawX, drawY - dragLift * 1.5f * k, slot.w(), slot.h())
                 .rounding(GuiStyle.CHIP_ROUNDING * k)
                 .bgGradientH(bgLeft, bgRight)
-                .outlineGradientH(isDragged ? 1.0f : 0.8f, borderLeft, borderRight)
+                .outlineGradientH(1.0f, borderLeft, borderRight)
                 .alpha(chipAlpha);
         if (dragLift > 0.02f) {
-            chip.shadow(8.0f * k, 0.0f, 2.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 120), dragLift));
+            chip.shadow(8.0f * k, 0.0f, 2.0f * k, ColorMath.multiplyAlpha(CHIP_DRAG_SHADOW, dragLift));
         }
         chip.render(g);
 
-        int textCol = ColorMath.lerp(ColorUtil.rgb(209, 213, 219), ColorUtil.WHITE, dragLift);
+        int textCol = ColorMath.lerp(CHIP_TEXT_IDLE, ColorUtil.WHITE, Math.max(dragLift, hov));
         String label = os.getItemDisplayName(slot.item());
         Draw.text(g, isDragged ? MsdfFonts.SF_SEMIBOLD : MsdfFonts.SF_MEDIUM, label,
                 drawX + (CHIP_PAD_X * 0.5f) * k, drawY - dragLift * 1.5f * k + 4.0f * k, CHIP_FONT_SIZE * k,

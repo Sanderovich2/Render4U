@@ -66,19 +66,20 @@ public class KeybindSettingRender extends SettingRender {
         float bindX = x + w - bindW;
         float bindY = y + (rowH - bindH) / 2.0f;
 
-        Draw.text(g, MsdfFonts.SF_MEDIUM, ks.getDisplayName(), x, y + 4.5f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, ks.getDisplayName(), x, y + 4.5f * k, 10.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, a));
 
         boolean hovered = GuiStyle.isHovered(bindX, bindY, bindW, bindH, mx, my);
         float hov = gui.animSettingValue("kb_hov_" + ks.getConfigKey(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int bBgLeft = isBind ? ColorMath.multiplyAlpha(accent, 0.35f) : ColorMath.lerp(ColorUtil.rgb(36, 43, 59), ColorUtil.rgb(53, 61, 80), hov);
+        int bBgLeft = isBind ? ColorMath.multiplyAlpha(accent, 0.35f) : ColorMath.lerp(GuiStyle.BG_BTN_IDLE, GuiStyle.BG_BTN_HOVER, hov);
         int bBgRight = isBind ? ColorMath.multiplyAlpha(accentSecond, 0.35f) : bBgLeft;
-        int border = ColorUtil.rgba(255, 255, 255, 51);
+        int borderLeft = isBind ? accent : GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accent, hov);
+        int borderRight = isBind ? accentSecond : GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accentSecond, hov);
         DrawRect.create()
                 .bounds(bindX, bindY, bindW, bindH)
                 .rounding(4.0f * k)
                 .bgGradientH(bBgLeft, bBgRight)
-                .outlineGradientH(0.8f, isBind ? accent : border, isBind ? accentSecond : border)
+                .outlineGradientH(1.0f, borderLeft, borderRight)
                 .alpha(a)
                 .render(g);
 

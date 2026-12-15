@@ -193,10 +193,10 @@ public class ThemeEditorRender {
         Draw.text(g, MsdfFonts.SF_BOLD, title, panelX + (panelW - titleW) / 2.0f, panelY + 11.0f * k, 12.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, easeA));
 
         boolean closeHovered = GuiStyle.isHovered(closeX, closeY, closeSize, closeSize, mx, my);
-        int closeCol = ColorMath.multiplyAlpha(closeHovered ? ColorUtil.WHITE : ColorUtil.rgb(136, 146, 176), easeA);
+        int closeCol = ColorMath.multiplyAlpha(closeHovered ? ColorUtil.WHITE : GuiStyle.TEXT_CLOSE_IDLE, easeA);
         GuiStyle.drawCloseCross(g, closeX + closeSize / 2.0f, closeY + closeSize / 2.0f, 3.5f * k, 1.4f * k, closeCol);
 
-        Draw.rect(g, panelX + 12.0f * k, panelY + 34.0f * k, panelW - 24.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 34), easeA));
+        Draw.rect(g, panelX + 12.0f * k, panelY + 34.0f * k, panelW - 24.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(GuiStyle.BORDER_MODAL, easeA));
 
         int c0 = colors[0];
         int c1 = colors[1];
@@ -210,11 +210,11 @@ public class ThemeEditorRender {
     }
 
     private void renderNameField(GuiGraphicsExtractor g, float k, float easeA, float mx, float my, float dt, int c0, int c1) {
-        Draw.text(g, MsdfFonts.SF_MEDIUM, Lang.tr("themeName"), nameX, nameY - 14.0f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), easeA));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, Lang.tr("themeName"), nameX, nameY - 14.0f * k, 9.5f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, easeA));
         boolean nameHov = GuiStyle.isHovered(nameX, nameY, nameW, nameH, mx, my);
         float nhv = gui.animValue("theme_name_hov", (nameHov || nameFocused) ? 1.0f : 0.0f, dt, ANIM_SPEED);
-        int nameBg = ColorMath.lerp(ColorUtil.rgb(20, 23, 36), ColorUtil.rgb(26, 31, 48), nhv);
-        int borderLeft = nameFocused ? c0 : ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 24), ColorUtil.rgba(255, 255, 255, 53), nhv);
+        int nameBg = ColorMath.lerp(GuiStyle.BG_INPUT, GuiStyle.BG_INPUT_HOVER, nhv);
+        int borderLeft = nameFocused ? c0 : ColorMath.lerp(GuiStyle.BORDER_SUBTLE, GuiStyle.BORDER_INPUT_HOVER, nhv);
         int borderRight = nameFocused ? c1 : borderLeft;
         DrawRect.create()
                 .bounds(nameX, nameY, nameW, nameH)
@@ -231,7 +231,7 @@ public class ThemeEditorRender {
 
         if (vis.isEmpty()) {
             if (!nameFocused) {
-                Draw.text(g, MsdfFonts.SF_MEDIUM, Lang.tr("themeNamePlaceholder"), nameX + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), easeA));
+                Draw.text(g, MsdfFonts.SF_MEDIUM, Lang.tr("themeNamePlaceholder"), nameX + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_DIM, easeA));
             }
         } else {
             float textW = MsdfFonts.SF_MEDIUM.width(vis, 9.0f * k);
@@ -256,8 +256,8 @@ public class ThemeEditorRender {
         DrawRect.create()
                 .bounds(selRowX, selRowY, selRowW, selRowH)
                 .rounding(7.0f * k)
-                .bg(ColorUtil.rgba(20, 24, 36, 64))
-                .outline(1.0f, ColorUtil.rgba(255, 255, 255, 24))
+                .bg(GuiStyle.BG_SURFACE)
+                .outline(1.0f, GuiStyle.BORDER_SUBTLE)
                 .alpha(easeA)
                 .render(g);
 
@@ -265,7 +265,7 @@ public class ThemeEditorRender {
         renderColorChip(g, 1, chip1X, chipY, chip1W, chipH, k, easeA, mx, my, dt);
 
         Draw.flowH(g, prevX, prevY, prevW, prevH, 4.0f * k, ColorMath.multiplyAlpha(c0, easeA), ColorMath.multiplyAlpha(c1, easeA));
-        Draw.border(g, prevX, prevY, prevW, prevH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 68), easeA));
+        Draw.border(g, prevX, prevY, prevW, prevH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.BORDER_PICKER, easeA));
     }
 
     private void renderColorChip(GuiGraphicsExtractor g, int idx, float x, float y, float w, float h,
@@ -276,8 +276,8 @@ public class ThemeEditorRender {
         float sel = gui.animValue("theme_chip_sel_" + idx, selected ? 1.0f : 0.0f, dt, ANIM_SPEED);
 
         int col = colors[idx];
-        int chipBg = ColorMath.lerp(ColorMath.lerp(ColorUtil.rgb(45, 42, 59), ColorUtil.rgb(61, 56, 79), hov), col, sel);
-        int textCol = ColorMath.lerp(ColorMath.lerp(ColorUtil.rgb(209, 213, 219), ColorUtil.WHITE, hov), ColorUtil.rgb(27, 19, 51), sel);
+        int chipBg = ColorMath.lerp(ColorMath.lerp(GuiStyle.BG_CONTROL, GuiStyle.BG_CONTROL_HOVER, hov), col, sel);
+        int textCol = ColorMath.lerp(ColorMath.lerp(GuiStyle.TEXT_CHIP_IDLE, ColorUtil.WHITE, hov), GuiStyle.TEXT_DARK_ACCENT, sel);
 
         Draw.rect(g, x, y, w, h, GuiStyle.CHIP_ROUNDING * k, ColorMath.multiplyAlpha(chipBg, easeA));
         String label = Lang.tr(idx == 0 ? "themeColor1" : "themeColor2");
@@ -290,7 +290,7 @@ public class ThemeEditorRender {
         int pureHue = Color.HSBtoRGB(curHsb[0], 1.0f, 1.0f);
         Draw.gradH(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, easeA), ColorMath.multiplyAlpha(pureHue, easeA));
         Draw.gradV(g, svX, svY, svW, svH, 4.0f * k, ColorMath.multiplyAlpha(ColorUtil.TRANSPARENT, easeA), ColorMath.multiplyAlpha(ColorUtil.BLACK, easeA));
-        Draw.border(g, svX, svY, svW, svH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), easeA));
+        Draw.border(g, svX, svY, svW, svH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.BORDER_CONTROL, easeA));
 
         float curSvX = Math.max(svX, Math.min(svX + svW, svX + curHsb[1] * svW));
         float curSvY = Math.max(svY, Math.min(svY + svH, svY + (1.0f - curHsb[2]) * svH));
@@ -298,21 +298,21 @@ public class ThemeEditorRender {
         Draw.circle(g, curSvX, curSvY, 3.5f * k, ColorMath.multiplyAlpha(activeColor, easeA));
 
         Draw.image(g, ColorSettingRender.HUE_TEXTURE, hueX, hueY, hueW, hueH, 3.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, easeA));
-        Draw.border(g, hueX, hueY, hueW, hueH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 51), easeA));
+        Draw.border(g, hueX, hueY, hueW, hueH, 3.0f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.BORDER_CONTROL, easeA));
         float curHueX = Math.max(hueX, Math.min(hueX + hueW, hueX + curHsb[0] * hueW));
         Draw.rect(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, easeA));
-        Draw.border(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(0, 0, 0, 153), easeA));
+        Draw.border(g, curHueX - 1.5f * k, hueY - 1.5f * k, 3.0f * k, hueH + 3.0f * k, 1.5f * k, 0.8f, ColorMath.multiplyAlpha(GuiStyle.SHADOW_TOOLTIP, easeA));
 
         String gradientHex = Theme.formatHexDescription(c0, c1);
-        Draw.text(g, MsdfFonts.SF_MEDIUM, gradientHex, hueX, hueY + hueH + 6.0f * k, 8.2f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(148, 163, 184), easeA));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, gradientHex, hueX, hueY + hueH + 6.0f * k, 8.2f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_MUTED, easeA));
     }
 
     private void renderButtons(GuiGraphicsExtractor g, float k, float easeA, float mx, float my, float dt, int c0, int c1) {
         boolean isEdit = (editingTheme != null);
         boolean leftHov = GuiStyle.isHovered(leftBtnX, btnY, btnW, btnH, mx, my);
         float lhv = gui.animValue("theme_left_btn", leftHov ? 1.0f : 0.0f, dt, ANIM_SPEED);
-        int leftBg = isEdit ? ColorMath.lerp(ColorUtil.rgba(239, 68, 68, 51), ColorUtil.rgba(239, 68, 68, 79), lhv) : ColorMath.lerp(ColorUtil.rgb(45, 42, 59), ColorUtil.rgb(61, 56, 79), lhv);
-        int leftTxt = isEdit ? ColorUtil.rgb(252, 165, 165) : ColorMath.lerp(ColorUtil.rgb(209, 213, 219), ColorUtil.WHITE, lhv);
+        int leftBg = isEdit ? ColorMath.lerp(GuiStyle.DANGER_BG, GuiStyle.DANGER_BG_HOVER, lhv) : ColorMath.lerp(GuiStyle.BG_CONTROL, GuiStyle.BG_CONTROL_HOVER, lhv);
+        int leftTxt = isEdit ? GuiStyle.DANGER_TEXT_SOFT : ColorMath.lerp(GuiStyle.TEXT_CHIP_IDLE, ColorUtil.WHITE, lhv);
         Draw.rect(g, leftBtnX, btnY, btnW, btnH, GuiStyle.CONTROL_ROUNDING * k, ColorMath.multiplyAlpha(leftBg, easeA));
         String leftLabel = Lang.tr(isEdit ? "delete" : "cancel");
         float lw = MsdfFonts.SF_MEDIUM.width(leftLabel, 9.0f * k);
@@ -325,7 +325,7 @@ public class ThemeEditorRender {
         Draw.gradH(g, rightBtnX, btnY, btnW, btnH, GuiStyle.CONTROL_ROUNDING * k, ColorMath.multiplyAlpha(rightLeft, easeA), ColorMath.multiplyAlpha(rightRight, easeA));
         String rightLabel = Lang.tr(isEdit ? "save" : "create");
         float rw = MsdfFonts.SF_SEMIBOLD.width(rightLabel, 9.0f * k);
-        Draw.text(g, MsdfFonts.SF_SEMIBOLD, rightLabel, rightBtnX + (btnW - rw) / 2.0f, btnY + 5.0f * k, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(27, 19, 51), easeA));
+        Draw.text(g, MsdfFonts.SF_SEMIBOLD, rightLabel, rightBtnX + (btnW - rw) / 2.0f, btnY + 5.0f * k, 9.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_DARK_ACCENT, easeA));
     }
 
     public boolean mouseClicked(float mx, float my, int button, float k, float screenW, float screenH) {

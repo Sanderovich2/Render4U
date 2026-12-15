@@ -53,21 +53,20 @@ public class StringSettingRender extends SettingRender {
         int accent = Theme.current.flowFirst();
         int accentSecond = Theme.current.flowSecond();
 
-        Draw.text(g, MsdfFonts.SF_MEDIUM, ss.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
+        Draw.text(g, MsdfFonts.SF_MEDIUM, ss.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_PRIMARY, a));
 
         boolean hovered = GuiStyle.isHovered(x, boxY, w, boxH, mx, my);
         float hov = gui.animSettingValue("str_hov_" + ss.getConfigKey(), (hovered || focused) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
         int bgCol = ColorMath.lerp(GuiStyle.BG_INPUT, GuiStyle.BG_INPUT_HOVER, hov);
-        int idleBorder = ColorUtil.rgba(255, 255, 255, 48);
-        int borderLeft = focused ? accent : ColorMath.lerp(idleBorder, ColorMath.multiplyAlpha(accent, 0.6f), hov);
-        int borderRight = focused ? accentSecond : ColorMath.lerp(idleBorder, ColorMath.multiplyAlpha(accentSecond, 0.6f), hov);
+        int borderLeft = focused ? accent : GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accent, hov);
+        int borderRight = focused ? accentSecond : GuiStyle.hoverOutlineColor(GuiStyle.BORDER_SUBTLE, accentSecond, hov);
 
         DrawRect.create()
                 .bounds(x, boxY, w, boxH)
                 .rounding(4.0f * k)
                 .bg(bgCol)
-                .outlineGradientH(1.0f * k, borderLeft, borderRight)
+                .outlineGradientH(1.0f, borderLeft, borderRight)
                 .alpha(a)
                 .render(g);
 
@@ -82,7 +81,7 @@ public class StringSettingRender extends SettingRender {
                 Draw.text(g, MsdfFonts.SF_MEDIUM, "|", x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(accent, pulse * a));
             } else {
                 String ph = ss.getPlaceholder().isEmpty() ? "..." : ss.getPlaceholder();
-                Draw.text(g, MsdfFonts.SF_MEDIUM, ph, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), a));
+                Draw.text(g, MsdfFonts.SF_MEDIUM, ph, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(GuiStyle.TEXT_DIM, a));
             }
         } else {
             String renderText = GuiStyle.truncateStart(MsdfFonts.SF_MEDIUM, val, 9.0f * k, maxTextW);

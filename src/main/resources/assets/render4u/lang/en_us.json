@@ -120,8 +120,8 @@
   "onboarding.doc3.p3": "Build colors with ColorUtil.rgb / rgba, and read the animated active palette via Theme.current.flowFirst() and flowSecond().",
 
   "onboarding.doc4.title": "Events & 3D Projection",
-  "onboarding.doc4.subtitle": "Using the event bus and Render3D helpers.",
+  "onboarding.doc4.subtitle": "Using the event bus, Render3D and Render2D.",
   "onboarding.doc4.p1": "Core events live in core.event.impl: EventTick, EventKey, EventDisplay (2D HUD), and EventRender3D (world overlay).",
   "onboarding.doc4.p2": "Stand-alone listeners can subscribe directly with Render4U.getEventBus().register(handler).",
-  "onboarding.doc4.p3": "Render3D.project(graphics, x, y, z) converts world coordinates to screen space, and drawBox3D / drawDistanceTag draw boxes and tags."
+  "onboarding.doc4.p3": "Render3D handles projection and 3D boxes (project, drawBox3D), while Render2D draws 2D boxes, tracers and tags."
 }
