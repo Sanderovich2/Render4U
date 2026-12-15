@@ -4,6 +4,7 @@ import dev.render4u.render.display.DisplayUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,10 +18,18 @@ public abstract class HudMixin {
     @Final
     private Minecraft minecraft;
 
+    @Inject(method = "extractRenderState", at = @At("HEAD"))
+    private void render4u$extractWorldOverlay(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        if (minecraft != null && minecraft.isGameLoadFinished() && minecraft.gameRenderer != null
+                && (minecraft.gui == null || !(minecraft.gui.screen() instanceof LevelLoadingScreen))) {
+            DisplayUtil.renderWorldOverlay(minecraft, minecraft.gameRenderer.gameRenderState());
+        }
+    }
+
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void render4u$extractDisplay(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (minecraft != null && minecraft.isGameLoadFinished() && minecraft.gameRenderer != null) {
-            DisplayUtil.render(minecraft, minecraft.gameRenderer.gameRenderState());
+            DisplayUtil.renderHud(minecraft, minecraft.gameRenderer.gameRenderState());
         }
     }
 }

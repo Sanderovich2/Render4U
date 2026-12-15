@@ -35,30 +35,56 @@ public final class DisplayUtil {
     }
 
     public static void render(Minecraft minecraft, GameRenderState state) {
+        renderWorldOverlay(minecraft, state);
+        renderHud(minecraft, state);
+    }
+
+    public static void renderWorldOverlay(Minecraft minecraft, GameRenderState state) {
+        EventBus bus = Render4U.getEventBus();
+        if (bus == null || !bus.hasListeners(EventRender3D.class)) {
+            Render3D.clearPendingWorldLines();
+            return;
+        }
+        GuiGraphicsExtractor graphics = beginScaledPass(minecraft, state);
+        try {
+            Render3D.beginFrame(minecraft);
+            float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            bus.post(EventRender3D.get(graphics, Render3D.getCameraPos(), partialTick));
+        } finally {
+            Render3D.endFrame();
+            endScaledPass(graphics, true);
+        }
+    }
+
+    public static void renderHud(Minecraft minecraft, GameRenderState state) {
         dev.render4u.render.drag.DragManager.INSTANCE.beginFrame(dev.render4u.render.drag.DragManager.Context.HUD);
         long start = System.nanoTime();
+        GuiGraphicsExtractor graphics = beginScaledPass(minecraft, state);
+        try {
+            EventBus bus = Render4U.getEventBus();
+            if (bus != null && bus.hasListeners(EventDisplay.class)) {
+                bus.post(EventDisplay.get(graphics));
+            }
+        } finally {
+            endScaledPass(graphics, false);
+            lastFrameMs = (System.nanoTime() - start) / 1.0E6;
+        }
+    }
+
+    private static GuiGraphicsExtractor beginScaledPass(Minecraft minecraft, GameRenderState state) {
         GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(minecraft, state.guiRenderState, 0, 0);
         graphics.pose().pushMatrix();
         graphics.pose().scale(SCALE / (float) minecraft.getWindow().getGuiScale());
         DisplayBatcher.begin(graphics);
-        try {
-            EventBus bus = Render4U.getEventBus();
-            if (bus != null) {
-                if (bus.hasListeners(EventDisplay.class)) {
-                    bus.post(EventDisplay.get(graphics));
-                }
-                if (bus.hasListeners(EventRender3D.class)) {
-                    Render3D.beginFrame(minecraft);
-                    float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-                    bus.post(EventRender3D.get(graphics, Render3D.getCameraPos(), partialTick));
-                }
-            }
-        } finally {
-            Render3D.endFrame();
-            DisplayBatcher.end();
-            graphics.pose().popMatrix();
-            lastFrameMs = (System.nanoTime() - start) / 1.0E6;
+        return graphics;
+    }
+
+    private static void endScaledPass(GuiGraphicsExtractor graphics, boolean advanceStratum) {
+        DisplayBatcher.end();
+        if (advanceStratum) {
+            graphics.nextStratum();
         }
+        graphics.pose().popMatrix();
     }
 
     public static void flush() {

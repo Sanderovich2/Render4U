@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier;
 public final class Constants {
     private static final String MOD_ID = "render4u";
     private static final String NAME = "Render4U";
-    private static final String FALLBACK_VERSION = "1.5.1";
+    private static final String FALLBACK_VERSION = "1.5.2";
     private static volatile String resolvedVersion;
 
     private Constants() {

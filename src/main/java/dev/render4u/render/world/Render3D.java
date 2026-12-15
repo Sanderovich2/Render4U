@@ -1,7 +1,6 @@
 package dev.render4u.render.world;
 
 import dev.render4u.render.display.DisplayUtil;
-import dev.render4u.render.display.shape.Line;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,6 +12,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector2f;
 import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class Render3D {
 
@@ -26,15 +28,24 @@ public final class Render3D {
         }
     }
 
+    private static final class PendingLine {
+        double x1;
+        double y1;
+        double z1;
+        double x2;
+        double y2;
+        double z2;
+        int color;
+        float thickness;
+    }
+
     private static final float NEAR_W = 0.05F;
+    private static final float MIN_LINE_WIDTH = 0.5F;
 
     private static final Matrix4f VIEW_PROJECTION = new Matrix4f();
     private static final Matrix3x2f INV_POSE = new Matrix3x2f();
     private static final Vector4f CLIP = new Vector4f();
-    private static final Vector4f CLIP_A = new Vector4f();
-    private static final Vector4f CLIP_B = new Vector4f();
     private static final Vector2f SCRATCH_A = new Vector2f();
-    private static final Vector2f SCRATCH_B = new Vector2f();
     private static float targetWidth;
     private static float targetHeight;
     private static boolean hasPoseInverse;
@@ -53,6 +64,10 @@ public final class Render3D {
         }
     }
 
+    private static final List<PendingLine> PENDING_LINES = new ArrayList<>();
+    private static int pendingLineCount;
+    private static boolean worldEmitActive;
+
     private static Vec3 cameraPos = Vec3.ZERO;
     private static boolean frameCacheValid;
 
@@ -60,6 +75,7 @@ public final class Render3D {
     }
 
     public static void beginFrame(Minecraft minecraft) {
+        pendingLineCount = 0;
         if (prepare(minecraft)) {
             frameCacheValid = true;
         }
@@ -67,6 +83,26 @@ public final class Render3D {
 
     public static void endFrame() {
         frameCacheValid = false;
+    }
+
+    public static void clearPendingWorldLines() {
+        pendingLineCount = 0;
+    }
+
+    public static boolean hasPendingWorldLines() {
+        return pendingLineCount > 0;
+    }
+
+    public static void setWorldEmitActive(boolean active) {
+        worldEmitActive = active;
+    }
+
+    public static void flushWorldLines() {
+        for (int i = 0; i < pendingLineCount; i++) {
+            PendingLine line = PENDING_LINES.get(i);
+            World3D.line(new Vec3(line.x1, line.y1, line.z1), new Vec3(line.x2, line.y2, line.z2), line.color, line.thickness, false);
+        }
+        pendingLineCount = 0;
     }
 
     public static Vec3 getCameraPos() {
@@ -182,15 +218,7 @@ public final class Render3D {
     }
 
     public static void draw3DLine(GuiGraphicsExtractor graphics, double x1, double y1, double z1, double x2, double y2, double z2, int color, float thickness) {
-        if (!prepare(Minecraft.getInstance())) {
-            return;
-        }
-        CLIP_A.set((float) (x1 - cameraPos.x), (float) (y1 - cameraPos.y), (float) (z1 - cameraPos.z), 1.0F);
-        CLIP_B.set((float) (x2 - cameraPos.x), (float) (y2 - cameraPos.y), (float) (z2 - cameraPos.z), 1.0F);
-        VIEW_PROJECTION.transform(CLIP_A);
-        VIEW_PROJECTION.transform(CLIP_B);
-        prepareViewport(graphics);
-        drawClippedSegment(graphics, CLIP_A, CLIP_B, color, thickness);
+        emitWorldLine(x1, y1, z1, x2, y2, z2, color, thickness);
     }
 
     public static void draw3DLine(GuiGraphicsExtractor graphics, float x1, float y1, float z1, float x2, float y2, float z2, int color, float thickness) {
@@ -198,18 +226,17 @@ public final class Render3D {
     }
 
     public static void draw3DBox(GuiGraphicsExtractor graphics, double minX, double minY, double minZ, double maxX, double maxY, double maxZ, int color, float thickness) {
-        if (!prepare(Minecraft.getInstance())) {
-            return;
+        for (int[] edge : BOX_EDGES) {
+            int a = edge[0];
+            int b = edge[1];
+            double ax = (a & 1) == 0 ? minX : maxX;
+            double ay = (a & 4) == 0 ? minY : maxY;
+            double az = (a & 2) == 0 ? minZ : maxZ;
+            double bx = (b & 1) == 0 ? minX : maxX;
+            double by = (b & 4) == 0 ? minY : maxY;
+            double bz = (b & 2) == 0 ? minZ : maxZ;
+            emitWorldLine(ax, ay, az, bx, by, bz, color, thickness);
         }
-        for (int i = 0; i < 8; i++) {
-            double cx = (i & 1) == 0 ? minX : maxX;
-            double cy = (i & 4) == 0 ? minY : maxY;
-            double cz = (i & 2) == 0 ? minZ : maxZ;
-            Vector4f c = CLIP_CORNERS[i];
-            c.set((float) (cx - cameraPos.x), (float) (cy - cameraPos.y), (float) (cz - cameraPos.z), 1.0F);
-            VIEW_PROJECTION.transform(c);
-        }
-        draw3DBoxEdges(graphics, color, thickness);
     }
 
     public static void draw3DBox(GuiGraphicsExtractor graphics, float minX, float minY, float minZ, float maxX, float maxY, float maxZ, int color, float thickness) {
@@ -225,9 +252,6 @@ public final class Render3D {
     }
 
     public static void draw3DBox(GuiGraphicsExtractor graphics, Matrix4f transform, int color, float thickness) {
-        if (!prepare(Minecraft.getInstance())) {
-            return;
-        }
         for (int i = 0; i < 8; i++) {
             float x = (i & 1) == 0 ? -0.5F : 0.5F;
             float y = (i & 4) == 0 ? -0.5F : 0.5F;
@@ -235,11 +259,12 @@ public final class Render3D {
             Vector4f v = WORLD_CORNERS[i];
             v.set(x, y, z, 1.0F);
             transform.transform(v);
-            Vector4f c = CLIP_CORNERS[i];
-            c.set((float) (v.x - cameraPos.x), (float) (v.y - cameraPos.y), (float) (v.z - cameraPos.z), 1.0F);
-            VIEW_PROJECTION.transform(c);
         }
-        draw3DBoxEdges(graphics, color, thickness);
+        for (int[] edge : BOX_EDGES) {
+            Vector4f a = WORLD_CORNERS[edge[0]];
+            Vector4f b = WORLD_CORNERS[edge[1]];
+            emitWorldLine(a.x, a.y, a.z, b.x, b.y, b.z, color, thickness);
+        }
     }
 
     static void viewportCenter(@Nullable GuiGraphicsExtractor graphics, Vector2f dest) {
@@ -253,42 +278,32 @@ public final class Render3D {
         }
     }
 
-    private static void draw3DBoxEdges(GuiGraphicsExtractor graphics, int color, float thickness) {
-        prepareViewport(graphics);
-        for (int[] edge : BOX_EDGES) {
-            drawClippedSegment(graphics, CLIP_CORNERS[edge[0]], CLIP_CORNERS[edge[1]], color, thickness);
-        }
-    }
-
-    private static void drawClippedSegment(GuiGraphicsExtractor graphics, Vector4f a, Vector4f b, int color, float thickness) {
-        if (a.w <= NEAR_W && b.w <= NEAR_W) {
+    private static void emitWorldLine(double x1, double y1, double z1, double x2, double y2, double z2, int color, float thickness) {
+        float width = Math.max(MIN_LINE_WIDTH, thickness);
+        if (worldEmitActive) {
+            World3D.line(new Vec3(x1, y1, z1), new Vec3(x2, y2, z2), color, width, false);
             return;
         }
-        float ax = a.x;
-        float ay = a.y;
-        float aw = a.w;
-        float bx = b.x;
-        float by = b.y;
-        float bw = b.w;
-        if (aw <= NEAR_W) {
-            float t = (NEAR_W - aw) / (bw - aw);
-            ax = ax + t * (bx - ax);
-            ay = ay + t * (by - ay);
-            aw = NEAR_W;
-        } else if (bw <= NEAR_W) {
-            float t = (NEAR_W - bw) / (aw - bw);
-            bx = bx + t * (ax - bx);
-            by = by + t * (ay - by);
-            bw = NEAR_W;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level == null) {
+            return;
         }
-        float invAw = 1.0F / aw;
-        float invBw = 1.0F / bw;
-        ndcToScreen(ax * invAw, ay * invAw, SCRATCH_A);
-        ndcToScreen(bx * invBw, by * invBw, SCRATCH_B);
-        Line.of(SCRATCH_A.x, SCRATCH_A.y, SCRATCH_B.x, SCRATCH_B.y)
-                .thickness(thickness)
-                .color(color)
-                .render(graphics);
+        PendingLine entry;
+        if (pendingLineCount < PENDING_LINES.size()) {
+            entry = PENDING_LINES.get(pendingLineCount);
+        } else {
+            entry = new PendingLine();
+            PENDING_LINES.add(entry);
+        }
+        entry.x1 = x1;
+        entry.y1 = y1;
+        entry.z1 = z1;
+        entry.x2 = x2;
+        entry.y2 = y2;
+        entry.z2 = z2;
+        entry.color = color;
+        entry.thickness = width;
+        pendingLineCount++;
     }
 
     private static boolean prepare(Minecraft minecraft) {
