@@ -88,10 +88,13 @@
   "onboarding.langEnTitle": "English",
   "onboarding.langEnDesc": "English UI and developer docs",
   "onboarding.skip": "Skip",
+  "onboarding.skipDual": "Skip / Пропустить",
   "onboarding.back": "Back",
   "onboarding.next": "Next",
   "onboarding.continue": "Continue",
   "onboarding.finish": "Open Menu",
+  "onboarding.copy": "Copy",
+  "onboarding.copied": "Copied",
 
   "onboarding.doc1.title": "Client & Controls",
   "onboarding.doc1.subtitle": "Quick overview of the GUI and HUD controls.",
@@ -120,5 +123,5 @@
   "onboarding.doc4.subtitle": "Using the event bus and Render3D helpers.",
   "onboarding.doc4.p1": "Core events live in core.event.impl: EventTick, EventKey, EventDisplay (2D HUD), and EventRender3D (world overlay).",
   "onboarding.doc4.p2": "Stand-alone listeners can subscribe directly with Render4U.getEventBus().register(handler).",
-  "onboarding.doc4.p3": "Render3D.project(x, y, z) converts world coordinates to screen space, and drawBox3D / drawDistanceTag draw boxes and tags."
+  "onboarding.doc4.p3": "Render3D.project(graphics, x, y, z) converts world coordinates to screen space, and drawBox3D / drawDistanceTag draw boxes and tags."
 }

@@ -47,4 +47,13 @@ public final class EntityRenderUtil {
     public static void drawBlockBox3D(GuiGraphicsExtractor graphics, BlockPos pos, int color, float thickness) {
         Render3D.draw3DBox(graphics, pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0, pos.getY() + 1.0, pos.getZ() + 1.0, color, thickness);
     }
+
+    public static void drawEntityBoxWorld(Entity entity, float partialTick, int fillColor, int strokeColor, float lineWidth, boolean depthTest) {
+        World3D.box(entityBox(entity, partialTick), fillColor, strokeColor, lineWidth, depthTest);
+    }
+
+    public static void drawEntityRingWorld(Entity entity, float partialTick, float radius, int color, float lineWidth, boolean depthTest) {
+        Vec3 pos = entity.getPosition(partialTick);
+        World3D.ring(pos, radius, color, lineWidth, depthTest);
+    }
 }

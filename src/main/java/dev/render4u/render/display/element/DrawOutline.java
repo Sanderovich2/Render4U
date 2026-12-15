@@ -15,6 +15,7 @@ public class DrawOutline {
     public int colorTopRight = -1;
     public int colorBottomRight = -1;
     public int colorBottomLeft = -1;
+    private boolean hasCornerColors = false;
     public float alpha = 1.0F;
 
     public DrawOutline() {
@@ -83,6 +84,7 @@ public class DrawOutline {
         this.colorTopRight = color;
         this.colorBottomRight = color;
         this.colorBottomLeft = color;
+        this.hasCornerColors = false;
         return this;
     }
 
@@ -91,6 +93,7 @@ public class DrawOutline {
         this.colorTopRight = topRight;
         this.colorBottomRight = bottomRight;
         this.colorBottomLeft = bottomLeft;
+        this.hasCornerColors = true;
         return this;
     }
 
@@ -126,10 +129,10 @@ public class DrawOutline {
         }
 
         int c = color;
-        int tl = colorTopLeft != -1 ? colorTopLeft : c;
-        int tr = colorTopRight != -1 ? colorTopRight : c;
-        int br = colorBottomRight != -1 ? colorBottomRight : c;
-        int bl = colorBottomLeft != -1 ? colorBottomLeft : c;
+        int tl = hasCornerColors ? colorTopLeft : c;
+        int tr = hasCornerColors ? colorTopRight : c;
+        int br = hasCornerColors ? colorBottomRight : c;
+        int bl = hasCornerColors ? colorBottomLeft : c;
 
         float rTL = rounding != null ? rounding.LeftUp : 0.0F;
         float rTR = rounding != null ? rounding.RightUp : 0.0F;

@@ -25,7 +25,8 @@ float endAngle() {
 float segmentDistance(vec2 p, vec2 a, vec2 b) {
     vec2 pa = p - a;
     vec2 ba = b - a;
-    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    float denom = dot(ba, ba);
+    float h = denom > 1e-6 ? clamp(dot(pa, ba) / denom, 0.0, 1.0) : 0.0;
     return length(pa - ba * h);
 }
 
@@ -39,10 +40,14 @@ void main() {
     }
     float a0 = startAngle();
     float a1 = endAngle();
-    if (a1 - a0 < TAU - 0.01) {
+    float span = mod(a1 - a0, TAU);
+    if (a1 != a0 && span < 1e-4) {
+        span = TAU;
+    }
+    if (span < TAU - 0.01) {
         float ang = atan(localPos.y, localPos.x);
         float rel = mod(ang - a0, TAU);
-        if (rel > a1 - a0) {
+        if (rel > span) {
             vec2 e0 = vec2(cos(a0), sin(a0));
             vec2 e1 = vec2(cos(a1), sin(a1));
             d = min(segmentDistance(localPos, e0 * ri, e0 * r), segmentDistance(localPos, e1 * ri, e1 * r));

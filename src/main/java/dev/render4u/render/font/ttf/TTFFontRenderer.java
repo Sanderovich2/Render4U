@@ -28,8 +28,12 @@ import org.jspecify.annotations.Nullable;
 import org.joml.Matrix3x2f;
 
 public final class TTFFontRenderer {
-    private static final int ATLAS_SIZE = 1024;
+    private static final int ATLAS_WIDTH = 1024;
+    private static final int MAX_ATLAS_HEIGHT = 1024;
+    private static final int MIN_ATLAS_HEIGHT = 64;
     private static final float OVERSAMPLE = 2.0F;
+    private static final char FALLBACK_CHAR = '?';
+    private static final char[] EXTRA_CHARS = {'•', '—', '–', '№', '₽', '€', '→', '←'};
 
     private static final int[] MC_COLORS = new int[32];
     static {
@@ -50,8 +54,10 @@ public final class TTFFontRenderer {
 
     private final String name;
     private final float size;
+    private final int atlasHeight;
     private final Map<Character, Glyph> glyphMap = new HashMap<>();
     private final Glyph[] fastGlyphs = new Glyph[1200];
+    private final Glyph fallbackGlyph;
     private final Identifier textureId;
     private volatile BufferedImage atlasImage;
     private float fontHeight;
@@ -63,11 +69,11 @@ public final class TTFFontRenderer {
     public TTFFontRenderer(String name, java.awt.Font awtFont, float size) {
         this.name = name;
         this.size = size;
-        this.textureId = Constants.id("font_" + name.toLowerCase().replaceAll("[^a-z0-9_]", "_") + "_" + (int) size);
+        this.textureId = Constants.id("font_" + name.toLowerCase().replaceAll("[^a-z0-9_]", "_") + "_" + Math.round(size * 100.0F));
 
         java.awt.Font font = awtFont.deriveFont(java.awt.Font.PLAIN, size * OVERSAMPLE);
-        this.atlasImage = new BufferedImage(ATLAS_SIZE, ATLAS_SIZE, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g2d = atlasImage.createGraphics();
+        BufferedImage scratch = new BufferedImage(ATLAS_WIDTH, MAX_ATLAS_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2d = scratch.createGraphics();
 
         g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -78,47 +84,41 @@ public final class TTFFontRenderer {
         FontMetrics metrics = g2d.getFontMetrics();
         this.fontHeight = metrics.getHeight() / OVERSAMPLE;
 
-        int curX = 2;
-        int curY = 2;
-        int rowHeight = 0;
-
         StringBuilder chars = new StringBuilder();
         for (int i = 32; i < 256; i++) chars.append((char) i);
         for (int i = 1040; i <= 1103; i++) chars.append((char) i);
         chars.append((char) 1025);
         chars.append((char) 1105);
+        for (char extra : EXTRA_CHARS) chars.append(extra);
+
+        int curX = 2;
+        int curY = 2;
+        int rowHeight = 0;
+        int charHeight = Math.max(1, metrics.getHeight());
+        int[] xs = new int[chars.length()];
+        int[] ys = new int[chars.length()];
+        int[] ws = new int[chars.length()];
+        int packedCount = 0;
 
         g2d.setColor(Color.WHITE);
-
         for (int i = 0; i < chars.length(); i++) {
             char c = chars.charAt(i);
-            int charWidth = metrics.charWidth(c);
-            int charHeight = metrics.getHeight();
-            if (charWidth <= 0) charWidth = 1;
+            int charWidth = Math.max(1, metrics.charWidth(c));
 
-            if (curX + charWidth + 4 >= ATLAS_SIZE) {
+            if (curX + charWidth + 4 >= ATLAS_WIDTH) {
                 curX = 2;
                 curY += rowHeight + 4;
                 rowHeight = 0;
             }
-
-            if (curY + charHeight + 4 >= ATLAS_SIZE) {
+            if (curY + charHeight + 4 >= MAX_ATLAS_HEIGHT) {
                 break;
             }
 
             g2d.drawString(String.valueOf(c), curX, curY + metrics.getAscent());
-
-            float u0 = (float) curX / ATLAS_SIZE;
-            float v0 = (float) curY / ATLAS_SIZE;
-            float u1 = (float) (curX + charWidth) / ATLAS_SIZE;
-            float v1 = (float) (curY + charHeight) / ATLAS_SIZE;
-
-            Glyph glyph = new Glyph(0, 0, (float) charWidth / OVERSAMPLE, (float) charHeight / OVERSAMPLE,
-                    u0, v0, u1, v1, (float) charWidth / OVERSAMPLE);
-            glyphMap.put(c, glyph);
-            if (c < fastGlyphs.length) {
-                fastGlyphs[c] = glyph;
-            }
+            xs[packedCount] = curX;
+            ys[packedCount] = curY;
+            ws[packedCount] = charWidth;
+            packedCount++;
 
             curX += charWidth + 4;
             if (charHeight > rowHeight) {
@@ -126,6 +126,43 @@ public final class TTFFontRenderer {
             }
         }
         g2d.dispose();
+
+        int neededH = Math.clamp(curY + rowHeight + 4, MIN_ATLAS_HEIGHT, MAX_ATLAS_HEIGHT);
+        int pow2 = MIN_ATLAS_HEIGHT;
+        while (pow2 < neededH && pow2 < MAX_ATLAS_HEIGHT) {
+            pow2 <<= 1;
+        }
+        this.atlasHeight = pow2;
+
+        if (this.atlasHeight < MAX_ATLAS_HEIGHT) {
+            BufferedImage cropped = new BufferedImage(ATLAS_WIDTH, this.atlasHeight, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D cg = cropped.createGraphics();
+            cg.drawImage(scratch, 0, 0, ATLAS_WIDTH, this.atlasHeight, 0, 0, ATLAS_WIDTH, this.atlasHeight, null);
+            cg.dispose();
+            this.atlasImage = cropped;
+        } else {
+            this.atlasImage = scratch;
+        }
+
+        for (int i = 0; i < packedCount; i++) {
+            char c = chars.charAt(i);
+            int gx = xs[i];
+            int gy = ys[i];
+            int cw = ws[i];
+
+            float u0 = (float) gx / ATLAS_WIDTH;
+            float v0 = (float) gy / this.atlasHeight;
+            float u1 = (float) (gx + cw) / ATLAS_WIDTH;
+            float v1 = (float) (gy + charHeight) / this.atlasHeight;
+
+            Glyph glyph = new Glyph(0, 0, (float) cw / OVERSAMPLE, (float) charHeight / OVERSAMPLE,
+                    u0, v0, u1, v1, (float) cw / OVERSAMPLE);
+            glyphMap.put(c, glyph);
+            if (c < fastGlyphs.length) {
+                fastGlyphs[c] = glyph;
+            }
+        }
+        this.fallbackGlyph = glyphMap.get(FALLBACK_CHAR);
     }
 
     private void ensureTextureUploaded() {
@@ -136,10 +173,10 @@ public final class TTFFontRenderer {
             BufferedImage atlas = atlasImage;
             if (atlas == null) return;
 
-            int[] pixels = atlas.getRGB(0, 0, ATLAS_SIZE, ATLAS_SIZE, null, 0, ATLAS_SIZE);
-            NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, ATLAS_SIZE, ATLAS_SIZE, false);
+            int[] pixels = atlas.getRGB(0, 0, ATLAS_WIDTH, atlasHeight, null, 0, ATLAS_WIDTH);
+            NativeImage nativeImage = new NativeImage(NativeImage.Format.RGBA, ATLAS_WIDTH, atlasHeight, false);
             for (int i = 0; i < pixels.length; i++) {
-                nativeImage.setPixel(i % ATLAS_SIZE, i / ATLAS_SIZE, pixels[i]);
+                nativeImage.setPixel(i % ATLAS_WIDTH, i / ATLAS_WIDTH, pixels[i]);
             }
 
             atlasImage = null;
@@ -151,13 +188,22 @@ public final class TTFFontRenderer {
         }
     }
 
+    public synchronized void close() {
+        atlasImage = null;
+        if (textureResources != null) {
+            textureResources.close();
+            textureResources = null;
+        }
+    }
+
     public GpuTextureView textureView() {
         ensureTextureUploaded();
         return textureResources.textureView();
     }
 
     private Glyph getGlyph(char c) {
-        return c < fastGlyphs.length ? fastGlyphs[c] : glyphMap.get(c);
+        Glyph g = c < fastGlyphs.length ? fastGlyphs[c] : glyphMap.get(c);
+        return g != null ? g : fallbackGlyph;
     }
 
     public float getStringWidth(String text) {

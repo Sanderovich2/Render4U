@@ -7,14 +7,14 @@
 <p align="center">
   <strong>Современная модульная клиентская база и рендер-движок нового поколения для Minecraft Fabric (26.4)</strong>
   <br />
-  <em>Поддержка Vulkan & OpenGL | Шейдерный SDF-рендеринг | MSDF & TTF шрифты | ClickGUI, темы и поразрядные анимации</em>
+  <em>Поддержка Vulkan & OpenGL | Шейдерный SDF-рендеринг | MSDF & TTF шрифты | Mid-GUI Blur, World3D, чат-команды и пресеты конфигов</em>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Minecraft-26.4-informational?style=flat-square&color=38BDF8" alt="Minecraft 26.4" />
   <img src="https://img.shields.io/badge/Fabric%20Loader-0.20.1-informational?style=flat-square&color=A855F7" alt="Fabric 0.20.1" />
   <img src="https://img.shields.io/badge/Java-25-orange?style=flat-square" alt="Java 25" />
-  <img src="https://img.shields.io/badge/Version-1.4.0-blue?style=flat-square" alt="Version 1.4.0" />
+  <img src="https://img.shields.io/badge/Version-1.5.0-blue?style=flat-square" alt="Version 1.5.0" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License" />
 </p>
 
@@ -26,6 +26,7 @@
 - [Ключевые возможности](#ключевые-возможности)
 - [Встроенные модули](#встроенные-модули)
 - [ClickGUI и управление](#clickgui-и-управление)
+- [Чат-команды](#чат-команды)
 - [Темы оформления](#темы-оформления)
 - [Рендер-движок и шейдерная архитектура](#рендер-движок-и-шейдерная-архитектура)
 - [Руководство по API (Примеры кода)](#руководство-по-api-примеры-кода)
@@ -33,7 +34,7 @@
   - [2. Использование системы настроек (Settings)](#2-использование-системы-настроек-settings)
   - [3. Подписка на события (EventBus)](#3-подписка-на-события-eventbus)
   - [4. Отрисовка элементов интерфейса (Draw API)](#4-отрисовка-элементов-интерфейса-draw-api)
-  - [5. Отрисовка в трехмерном мире (Render3D)](#5-отрисовка-в-трехмерном-мире-render3d)
+  - [5. Отрисовка в трехмерном мире (Render3D и World3D)](#5-отрисовка-в-трехмерном-мире-render3d-и-world3d)
   - [6. Анимации, счетчики и цветовые градиенты](#6-анимации-счетчики-и-цветовые-градиенты)
 - [Структура проекта](#структура-проекта)
 - [Сборка и запуск](#сборка-и-запуск)
@@ -46,7 +47,7 @@
 
 **Render4U** — это высокотехнологичная основа для создания современных модификаций и клиентов Minecraft на платформе Fabric 26.4. Проект спроектирован с упором на производительность, чистую архитектуру и визуальное качество.
 
-В основе графической части лежит собственный конвейер SDF-шейдеров (Signed Distance Field) и двухпроходное размытие (Gaussian Blur), оптимизированные как под стандартный пайплайн **OpenGL**, так и под современный бэкенд **Vulkan**.
+В основе графической части лежит единый реестр шейдерных конвейеров **`Shaders`** с SDF-геометрией (Signed Distance Field), двухпроходным размытием (**Gaussian / Box Blur** с поддержкой mid-GUI размытия) и мировыми 3D-примитивами **`World3D`**, работающими как под **OpenGL**, так и под **Vulkan**.
 
 ---
 
@@ -54,7 +55,7 @@
 
 ### Графический интерфейс (ClickGUI и Onboarding)
 - **Плавные анимации (`AnimUtil`)**: единая система интерполяции (`approach`, `stagger`, `easeOutCubic`, `easeOutBack`, `SpringAnimation`), скользящий индикатор выбранной категории, эластичные переключатели и плавное открытие/закрытие окон.
-- **Стартовый туториал (`OnboardingScreen`)**: анимированное окно первого запуска с выбором языка (Русский / English), живыми примерами и встроенной документацией по API прямо перед главным меню (с кнопками навигации «Назад» и «Пропустить»).
+- **Стартовый туториал (`OnboardingScreen`)**: анимированное окно первого запуска с выбором языка (Русский / English), спокойным фоном (`Draw.glow`, разреженная сетка и орбитальные дуги), встроенной документацией по API (`onboarding_docs.json`) с подсветкой синтаксиса, номерами строк, кнопкой копирования сниппета и интерактивными демо-виджетами.
 - **Два режима отображения**:
   - `Full` — информативные карточки модулей с превью активных настроек (пиллами параметров).
   - `Compact` — компактный список для быстрого доступа и навигации.
@@ -63,50 +64,49 @@
 - **Поддержка ввода и масштабирования**: совместимость с SDL/GLFW (ЛКМ, ПКМ, колесико мыши), масштаб UI от `50%` до `150%` (`uiScale: 0.5 – 1.5`, по умолчанию `85%`), RU/EN локализация с синхронизацией языка игры.
 
 ### Высокопроизводительный рендер-движок
-- **16 специализированных шейдерных конвейеров (`Pipelines`)**: отрисовка скругленных прямоугольников со сглаживанием субпикселей, контуров, теней, кругов, линий, голов игроков, текстур и размытия.
+- **Реестр шейдеров (`Shaders` + `Pipelines`)**: централизованная регистрация и поиск GUI и полноэкранных `RenderPipeline` конвейеров (прямоугольники, контуры, тени, круги/дуги, линии, головы игроков, текстуры, шрифты, размытие).
 - **SDF-рендеринг**: безупречная четкость геометрии при любых углах и коэффициентах масштабирования.
-- **Многопроходное размытие (Blur)**: фоновое размытие панелей по алгоритмам Гаусса с поддержкой отсечения (`scissor`) и регулируемой интенсивностью.
-- **Система шрифтов MSDF & TTF**:
-  - MSDF (Multi-channel Signed Distance Field): шрифты семейств SF Pro (Medium, Semibold, Bold), Roboto, векторные наборы иконок и логотипов с эффектами свечения (`glow`), обводки и градиентов.
-  - TTF: нативная поддержка векторных TrueType-шрифтов через `TTFFontManager`.
-- **Поддержка текстур и GIF**: декодирование и рендеринг анимированных GIF-файлов (`GifDecoder`, `GifTexture`) и скинов игроков со слоем шапки/брони.
+- **Mid-GUI Blur (`Blur` + `GuiRendererMixin`)**: корректное размытие панелей не только над 3D-миром, но и поверх ранее отрисованных GUI-элементов того же кадра с автоматическим разделением render pass.
+- **Масштабонезависимое отсечение (`DisplayUtil.enableScissor` / `withScissor`)**: точный пересчёт прямоугольников отсечения через текущую матрицу `graphics.pose()`.
+- **Система шрифтов MSDF & TTF и ресурсы**:
+  - MSDF (Multi-channel Signed Distance Field): семейства SF Pro (Medium, Semibold, Bold), Roboto, иконки и логотипы с поддержкой `\n`, эффектами свечения (`glow`), обводки и градиентов.
+  - TTF: векторные TrueType-шрифты через `TTFFontManager` с динамическим расчётом атласа.
+  - Текстуры и GIF: декодирование и рендеринг анимированных GIF (`GifDecoder`, `GifTexture`), голов игроков со слоем шапки и корректной очисткой при перезагрузке ресурсов (`F3+T`).
 
-### 3D-рендеринг в мировых координатах (Render3D)
-- Проецирование трехмерных мировых координат в двухмерные экранные координаты с учетом матрицы вида и проекции камеры.
-- Отрисовка трассеров к сущностям и координатам (`drawTracer`, `draw2DLine`).
-- Отрисовка 3D-боксов и каркасных кубов (`draw3DBox`, `draw3DBoxBySize`).
-- 2D-ограничивающие рамки и угловые боксы сущностей (`drawBox2D`, `drawCornerBox2D`).
-- Проецирование произвольных интерфейсных компонентов (`DrawRect`) над точками в трехмерном мире (`draw2DElement`).
+### 3D-рендеринг в мировых координатах (`Render3D` и `World3D`)
+- **`Render3D` (2D-оверлей с матричной проекцией)**: точное проецирование мировых координат в пространство текущего `GuiGraphicsExtractor` (`graphics.pose()`, `guiWidth()`, `guiHeight()`), трассеры (`drawTracer`, `draw2DLine`), каркасные 3D-боксы (`draw3DBox`), 2D/угловые рамки (`drawBox2D`, `drawCornerBox2D`) и неймтеги (`drawNametag`, `drawDistanceTag`).
+- **`World3D` (мировой 3D-рендер через `EventWorld3D`)**: залитые и контурные боксы (`filledBox`, `outlineBox`, `box`), круги, кольца и цилиндры (`filledCircle`, `ring`, `cylinderBand`), линии, стрелки, плоскости и world-space текст с выбором `depthTest` (`true` с тестом глубины или `false` сквозь блоки).
+- **`EntityRenderUtil`**: интерполяция хитбоксов по `partialTick` и готовые обёртки под оба пайплайна (`drawEntityBox2D`, `drawEntityBoxWorld`, `drawEntityRingWorld` и др.).
 
-### Модульная архитектура и EventBus
+### Модульная архитектура, EventBus и команды
 - Быстрый диспетчер событий на базе аннотаций `@EventTarget` и низкоуровневых `MethodHandle`.
-- Поддержка приоритетов выполнения: `HIGHEST (0)` -> `HIGH (1)` -> `MEDIUM (2)` -> `LOW (3)` -> `LOWEST (4)`.
-- Система событий (полноценный набор для клиентской базы):
+- Приоритеты выполнения: `HIGHEST (0)` -> `HIGH (1)` -> `MEDIUM (2)` -> `LOW (3)` -> `LOWEST (4)`.
+- События:
   - `EventTick` — игровой тик клиента;
-  - `EventKey` — перехват и отмена клавиатурного ввода;
-  - `EventChar` — перехват ввода символов (для поиска, чата и текстовых полей);
-  - `EventMouseButton` — нажатия и отпускания кнопок мыши с экранными координатами курсора;
-  - `EventMouseScroll` — прокрутка колёсика мыши (scrollX, scrollY);
-  - `EventPacket` — перехват сетевых пакетов на отправку и приём (`isSend()`, `isReceive()`, `getPacket()`, отмена `cancel()`);
-  - `EventInput` — перехват и изменение физического ввода движения игрока (WASD, прыжок, приседание, спринт, векторы импульсов);
+  - `EventKey` — клавиатурный ввод;
+  - `EventChar` — ввод символов;
+  - `EventMouseButton` — нажатия и отпускания кнопок мыши;
+  - `EventMouseScroll` — прокрутка колёсика мыши;
+  - `EventPacket` — входящие и исходящие сетевые пакеты;
+  - `EventInput` — физический ввод движения игрока;
   - `EventDisplay` — 2D-рендеринг оверлея и HUD;
-  - `EventRender3D` — рендеринг в трехмерном пространстве мира.
+  - `EventRender3D` — оверлейная 3D→2D проекция;
+  - `EventWorld3D` — мировой 3D-рендер в контексте `LevelRenderer`.
+- **Чат-команды (`CommandManager`)**: локальные команды с префиксом `.`, нативным выпадающим автодополнением в чате (`CommandSuggestionsMixin`) и кликабельными кнопками в выводе.
 
 ### Совместимость с Vulkan и модами оптимизации
-- Встроенный класс `VulkanHelper` определяет активный графический бэкенд и безопасно координирует команды рендера перед сбросом кэша конвейеров.
+- Встроенный `VulkanHelper` определяет активный графический бэкенд и безопасно координирует работу конвейеров.
 - Полная совместимость со стеком модов оптимизации Fabric: **Sodium**, **Lithium**, **ImmediatelyFast**, **C2ME**, **MoreCulling**, **Dynamic FPS** и др.
 
 ---
 
 ## Встроенные модули
 
-Render4U поставляется с базовым набором предустановленных модулей:
-
 | Модуль | Категория | Бинд по умолчанию | Статус по умолчанию | Описание | Настройки |
 |---|---|:---:|:---:|---|---|
-| **ClickGUI** | `RENDER` | `Right Shift` | Выключен | Открывает анимированный графический интерфейс клиента со списком категорий, модулей и настроек. | Нет |
-| **HUD** | `RENDER` | `None` | **Включен** | Отображает на экране перетаскиваемый инфо-бар с логотипом, именем игрока, сервером, пингом и FPS (с плавной сменой цифр). | - **Инфо-бар** (`Boolean`)<br />- **Порядок инфо-бара** (`Order`: drag-and-drop блоков и сброс)<br />- **Цвет акцента** (`Mode`: Тема / Кастомный)<br />- **Кастомный цвет** (`Color`)<br />- **FPS** (`Boolean`)<br />- **Пинг** (`Boolean`)<br />- **Сервер** (`Boolean`) |
-| **AutoSprint** | `MOVEMENT` | `V` | Выключен | Автоматически активирует спринт при движении вперед (с проверкой уровня голода и препятствий). | Нет |
+| **ClickGUI** | `RENDER` | `Right Shift` | Выключен | Графический интерфейс клиента с категориями, поиском, темами и настройками. | Нет |
+| **HUD** | `RENDER` | `None` | **Включен** | Перетаскиваемый инфо-бар с логотипом, именем игрока, сервером, пингом и FPS. | - **Инфо-бар** (`Boolean`)<br />- **Порядок инфо-бара** (`Order`: drag-and-drop блоков и сброс)<br />- **Цвет акцента** (`Mode`: Тема / Кастомный)<br />- **Кастомный цвет** (`Color`)<br />- **FPS** (`Boolean`)<br />- **Пинг** (`Boolean`)<br />- **Сервер** (`Boolean`) |
+| **AutoSprint** | `MOVEMENT` | `V` | Выключен | Автоматический спринт при движении вперед. | Нет |
 
 > **Примечание**: Категории `COMBAT`, `PLAYER` и `MISC` зарезервированы как готовые контейнеры для добавления новых модулей.
 
@@ -129,16 +129,19 @@ Render4U поставляется с базовым набором предус�
 | **Смена языка интерфейса** | Клик по плашке языка в меню профиля |
 | **Прокрутка списков и настроек** | Колесико мыши (`Scroll`) |
 
-### Скриншоты
+---
 
-<p align="center">
-  <img src="docs/screenshots/2026-12-13_20.05.39.png" alt="Render4U HUD Info Bar" width="49%" />
-  <img src="docs/screenshots/2026-12-13_20.05.42.png" alt="Render4U ClickGUI" width="49%" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/2026-12-13_20.05.46.png" alt="Render4U HUD Settings and OrderSetting" width="49%" />
-  <img src="docs/screenshots/2026-12-13_20.05.50.png" alt="Render4U Themes Tab" width="49%" />
-</p>
+## Чат-команды
+
+При вводе `.` в строке чата автоматически появляется список доступных команд, а далее — подсказки аргументов (имена модулей, клавиш, подкоманд и сохранённых пресетов конфигов) с завершением по `Tab` или клику.
+
+| Команда | Алиасы | Синтаксис | Описание |
+|---|---|---|---|
+| `.help` | `.h`, `.?` | `.help [command]` | Выводит список команд с кликабельной подстановкой или справку по конкретной команде. |
+| `.toggle` | `.t` | `.toggle <module>` | Включает или выключает указанный модуль и помечает конфиг к сохранению. |
+| `.bind` | `.b` | `.bind <module> <key / clear>`<br />`.bind list`<br />`.bind clear [module]` | Показывает бинды с кнопками `[Clear]` / `[Clear All]`, назначает или очищает клавиши модулей. |
+| `.config` | `.cfg` | `.config <list / save / load / delete> [name]` | Управляет пресетами в `.minecraft/render4u/configs/`. В списке `.cfg list` есть кнопка `[Load]`. |
+| `.memory` | `.mem`, `.gc` | `.memory` | Сбрасывает кэш раскладки текста (`TextLayout`), запускает `System.gc()` и выводит освобождённую память. |
 
 ---
 
@@ -159,16 +162,16 @@ Render4U поставляется с базовым набором предус�
 
 ## Рендер-движок и шейдерная архитектура
 
-Рендеринг построен на статических фасадах `Draw` (2D) и `Render3D` (3D), взаимодействующих с `DisplayBatcher` и `Pipelines`.
+Рендеринг построен на статических фасадах `Draw` (2D), `Render3D` (3D->2D оверлей) и `World3D` (мировой 3D), взаимодействующих с `DisplayBatcher`, `Shaders` и `Pipelines`.
 
 ### Список активных шейдерных конвейеров:
 - **`ROUNDED_RECT`** — SDF прямоугольники с произвольным радиусом каждого угла и заливкой (сплошной, градиентной).
 - **`OUTLINE`** — независимые контуры для каждой стороны с градиентными переходами.
 - **`SHADOW`** — физически корректные мягкие тени и неоновое свечение (`glow`).
-- **`BLUR_PANEL` / `BLUR_GAUSSIAN` / `BLUR_DOWNSAMPLE` / `BLUR_UPSAMPLE`** — многопроходная система размытия фона.
-- **`CIRCLE` / `LINE`** — сглаженные векторные круги, кольца, дуги и линии.
+- **`BLUR_PANEL` / `BLUR_GAUSSIAN` / `BLUR_DOWNSAMPLE` / `BLUR_UPSAMPLE` / `BLUR_BOX`** — многопроходная система размытия с поддержкой mid-GUI размытия внутри кадра.
+- **`CIRCLE` / `LINE`** — сглаженные векторные круги, кольца, дуги (включая переход через `0°`) и линии.
 - **`TEXT` / `FONT`** — конвейеры векторных глифов MSDF и растровых шрифтов.
-- **`IMAGE` / `HEAD`** — текстурирование элементов со скруглением и наложением скинов игроков.
+- **`IMAGE` / `HEAD`** — текстурирование элементов со скруглением, GIF и скинами игроков.
 
 ---
 
@@ -199,14 +202,6 @@ public class CustomESP extends Module {
         addSettings(showBoxes, range);
     }
 
-    @Override
-    public void onEnable() {
-    }
-
-    @Override
-    public void onDisable() {
-    }
-
     @EventTarget(Priority.HIGH)
     public void onTick(EventTick event) {
         if (!isEnabled() || mc.player == null) return;
@@ -215,8 +210,6 @@ public class CustomESP extends Module {
 ```
 
 ### 2. Использование системы настроек (Settings)
-
-Библиотека поддерживает 8 типов настроек с гибким контролем видимости:
 
 ```java
 BooleanSetting flag = new BooleanSetting("Трассеры", true, "Отрисовка линий к сущностям");
@@ -247,23 +240,13 @@ Render4U.getEventBus().register(new Object() {
     }
 
     @EventTarget
-    public void onInput(EventInput event) {
-    }
-
-    @EventTarget
-    public void onMouseButton(EventMouseButton event) {
-        if (event.isPressed()) {
-        }
-    }
-
-    @EventTarget
     public void onDisplay(EventDisplay event) {
         GuiGraphicsExtractor graphics = event.graphics();
         Draw.text(graphics, MsdfFonts.SF_BOLD, "Hello World", 20, 20, 14.0F, ColorUtil.WHITE);
     }
 
     @EventTarget
-    public void onRender3D(EventRender3D event) {
+    public void onWorld3D(EventWorld3D event) {
     }
 });
 ```
@@ -279,21 +262,31 @@ DrawRect panel = DrawRect.create()
         .outline(1.0F, ColorUtil.rgba(255, 255, 255, 51))
         .shadow(14.0F, 0.0F, 6.0F, ColorUtil.rgba(0, 0, 0, 136));
 
-panel.render(graphics);
-
-Draw.textWithGlow(graphics, MsdfFonts.SF_BOLD, "Render4U Client", x + 16, y + 16, 15.0F,
-        ColorUtil.WHITE, ColorUtil.rgba(168, 85, 247, 136), 0.4F);
-Draw.headSelf(graphics, x + 16, y + 42, 32.0F, 8.0F, 1.0F);
+DisplayUtil.withScissor(graphics, x, y, 280.0F, 120.0F, () -> {
+    panel.render(graphics);
+    Draw.textWithGlow(graphics, MsdfFonts.SF_BOLD, "Render4U Client", x + 16, y + 16, 15.0F,
+            ColorUtil.WHITE, ColorUtil.rgba(168, 85, 247, 136), 0.4F);
+    Draw.headSelf(graphics, x + 16, y + 42, 32.0F, 8.0F, 1.0F);
+});
 ```
 
-### 5. Отрисовка в трехмерном мире (Render3D)
+### 5. Отрисовка в трехмерном мире (Render3D и World3D)
+
+В `EventRender3D` (2D-оверлей по проекции в текущее пространство `graphics`):
 
 ```java
+Vector2f screen = Render3D.project(graphics, targetX, targetY, targetZ);
 Render3D.drawTracer(graphics, targetX, targetY, targetZ, ColorUtil.rgb(56, 189, 248), 1.5F);
 Render3D.drawBox2D(graphics, entity.getBoundingBox(), ColorUtil.rgb(34, 197, 94), 1.5F);
-Render3D.draw3DBoxBySize(graphics, targetX, targetY, targetZ, 1.0, 2.0, 1.0, ColorUtil.rgba(129, 140, 248, 85), 1.5F);
-Render3D.drawNametag(graphics, targetX, targetY + 2.2, targetZ, "Enemy [100 HP]",
-        ColorUtil.rgb(239, 68, 68), ColorUtil.rgba(0, 0, 0, 170));
+Render3D.drawDistanceTag(graphics, "Enemy", targetX, targetY + 2.2, targetZ, ColorUtil.rgba(0, 0, 0, 170));
+```
+
+В `EventWorld3D` (нативные мировые 3D-примитивы с контролем `depthTest`):
+
+```java
+World3D.box(entityBox, ColorUtil.rgba(56, 189, 248, 48), ColorUtil.rgb(56, 189, 248), 1.5F, false);
+World3D.ring(pos, 0.9F, ColorUtil.rgb(168, 85, 247), 2.0F, true);
+World3D.cylinderBand(pos, 0.85F, 0.35F, 36, ColorUtil.rgba(168, 85, 247, 70), true);
 ```
 
 ### 6. Анимации, счетчики и цветовые градиенты
@@ -310,12 +303,8 @@ SpringAnimation scaleAnim = new SpringAnimation(1.0F, 220.0F, 16.0F);
 scaleAnim.target(1.2F);
 float currentScale = scaleAnim.update();
 
-float progress = Easing.EASE_OUT_CUBIC.ease(animationTime);
-
 Gradient rainbow = Gradient.RAINBOW.angle(45.0F);
 int sampledColor = rainbow.sample(0.75F);
-
-int blended = BlendMode.OVERLAY.blend(ColorUtil.rgb(30, 41, 59), ColorUtil.rgb(56, 189, 248));
 ```
 
 ---
@@ -324,23 +313,25 @@ int blended = BlendMode.OVERLAY.blend(ColorUtil.rgb(30, 41, 59), ColorUtil.rgb(5
 
 ```
 dev/render4u/
-├── Constants.java               # Метаданные клиента (геттеры modId, name, version)
+├── Constants.java               # Метаданные клиента (версия из FabricLoader)
 ├── Render4U.java                # Главный входной класс инициализации мода
-├── config/                      # Менеджер сохранения и загрузки конфигурации (JSON)
+├── command/                     # Чат-команды (Command, CommandManager)
+│   └── impl/                    # Help, Toggle, Bind, Config, Memory
+├── config/                      # Конфиг-менеджер (config.json и configs/*.json)
 ├── core/event/                  # Событийная шина (EventBus, Priority, EventTarget)
-│   └── impl/                    # События (Packet, Input, Key, Mouse, Char, Tick, Display, Render3D)
-├── gui/                         # ClickGUI, GuiStyle, OnboardingScreen (первый запуск и API Docs)
-│   └── impl/                    # Рендеры карточек, боковой панели, тем и настроек (в т.ч. OrderSettingRender)
-├── mixin/                       # Миксины (Connection, Input, Mouse, Keyboard, Minecraft, Window, Render)
+│   └── impl/                    # События (Packet, Input, Key, Mouse, Char, Tick, Display, Render3D, World3D)
+├── gui/                         # ClickGUI, GuiStyle, OnboardingScreen (документация и превью)
+│   └── impl/                    # Рендеры карточек, боковой панели, тем и настроек
+├── mixin/                       # Миксины (ClientPacketListener, CommandSuggestions, Connection, Render и др.)
 ├── module/                      # Модульная система, категории, типы настроек
 │   ├── impl/                    # Реализации модулей (AutoSprint, ClickGui, HUD)
 │   └── setting/                 # Настройки (Boolean, Number, Mode, MultiMode, Color, Keybind, String, Order)
 ├── render/                      # Графический рендер-движок
-│   ├── display/                 # 2D Draw API, шейдерные конвейеры (Pipelines), размытие
+│   ├── display/                 # 2D Draw API, реестр Shaders, Pipelines, Blur, DisplayUtil (scissor)
 │   ├── drag/                    # Менеджер перетаскивания HUD-элементов (DragManager)
 │   ├── font/                    # Движки шрифтов MSDF и TTF
 │   ├── vulkan/                  # Адаптер совместимости и детекции Vulkan
-│   └── world/                   # 3D Render API (проекции матриц, трассеры, боксы)
+│   └── world/                   # 3D Render API (Render3D проекции и World3D с depthTest)
 ├── theme/                       # Менеджер базовых, пользовательских и градиентных тем
 └── util/                        # AnimUtil, ColorUtil, градиенты, локализация (Lang), KeyUtil
 ```
@@ -359,7 +350,7 @@ git clone https://github.com/Sanderovich2/Render4U.git
 cd Render4U
 ./gradlew build
 ```
-Готовый JAR-файл будет помещен в папку `build/libs/render4u-1.4.0.jar`.
+Готовый JAR-файл будет помещен в папку `build/libs/render4u-1.5.0.jar`.
 
 ### Запуск в среде разработки
 
@@ -377,12 +368,16 @@ cd Render4U
 
 ## Система конфигурации
 
-Все параметры сохраняются автоматически при изменении, закрытии ClickGUI, остановке клиента и выходе из игры в файл:
+Основные настройки сохраняются автоматически в файл:
 ```
 .minecraft/render4u/config.json
 ```
+Именованные пресеты (`.cfg save <name>`, `.cfg load <name>`, `.cfg list`, `.cfg delete <name>`) хранятся отдельно в:
+```
+.minecraft/render4u/configs/<name>.json
+```
 
-Для защиты от повреждения данных при внезапном завершении процесса используется **атомарная запись** (через временный файл и `StandardCopyOption.ATOMIC_MOVE`). Сохраняются как активная тема, так и все созданные пользователем палитры.
+Для защиты от повреждения данных используется **атомарная запись** (`StandardCopyOption.ATOMIC_MOVE`). При загрузке пресета `onboardingCompleted` и текущий язык интерфейса сохраняются.
 
 ### Пример структуры `config.json`:
 ```json
@@ -390,6 +385,7 @@ cd Render4U
   "uiScale": 0.85,
   "compact": false,
   "onboardingCompleted": true,
+  "activePreset": "default",
   "theme": "purple",
   "customThemes": [],
   "language": "RU",

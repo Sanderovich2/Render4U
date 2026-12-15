@@ -69,4 +69,17 @@ public final class TTFFont {
     public java.awt.Font getBaseFont() {
         return baseFont;
     }
+
+    public void close() {
+        for (TTFFontRenderer renderer : renderers.values()) {
+            renderer.close();
+        }
+        renderers.clear();
+        for (int i = 0; i < fastRenderers.length; i++) {
+            if (fastRenderers[i] != null) {
+                fastRenderers[i].close();
+                fastRenderers[i] = null;
+            }
+        }
+    }
 }

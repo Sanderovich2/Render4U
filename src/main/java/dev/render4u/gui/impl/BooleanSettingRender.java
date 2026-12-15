@@ -29,11 +29,11 @@ public class BooleanSettingRender extends SettingRender {
         float rh = 28.0f * k;
 
         boolean hovered = GuiStyle.isHovered(x, y, w, rh, mx, my);
-        float hv = gui.animValue("bshov_" + bs.getName(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_UI);
-        float tog = gui.animValue("bstog_" + bs.getName(), bs.isEnabled() ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float hv = gui.animSettingValue("bshov_" + bs.getConfigKey(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_UI);
+        float tog = gui.animSettingValue("bstog_" + bs.getConfigKey(), bs.isEnabled() ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int boxBg = ColorMath.lerp(ColorUtil.rgba(20, 24, 36, 64), ColorUtil.rgba(31, 36, 54, 102), hv);
-        int boxBorder = ColorMath.lerp(ColorUtil.rgba(255, 255, 255, 24), ColorUtil.rgba(255, 255, 255, 53), hv);
+        int boxBg = ColorMath.lerp(GuiStyle.BG_SURFACE, GuiStyle.BG_SURFACE_HOVER, hv);
+        int boxBorder = ColorMath.lerp(GuiStyle.BORDER_SUBTLE, ColorUtil.rgba(255, 255, 255, 53), hv);
         DrawRect.create()
                 .bounds(x, y, w, rh)
                 .rounding(7.0f * k)

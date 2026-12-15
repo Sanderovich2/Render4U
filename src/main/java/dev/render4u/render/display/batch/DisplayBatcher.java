@@ -1,5 +1,6 @@
 package dev.render4u.render.display.batch;
 
+import dev.render4u.render.display.blur.Blur;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
@@ -13,6 +14,7 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
 public final class DisplayBatcher {
+    private static final int MAX_POOL = 256;
     private static final List<BatchRenderState> POOL = new ArrayList<>();
     private static final List<BatchRenderState> LEASED = new ArrayList<>();
     private static final List<BatchRenderState> PENDING = new ArrayList<>();
@@ -33,8 +35,8 @@ public final class DisplayBatcher {
         flush();
         session = graphics;
         Minecraft minecraft = Minecraft.getInstance();
-        viewportWidth = minecraft.getWindow().getWidth();
-        viewportHeight = minecraft.getWindow().getHeight();
+        viewportWidth = minecraft.getWindow().getGuiScaledWidth();
+        viewportHeight = minecraft.getWindow().getGuiScaledHeight();
     }
 
     public static void postDraw() {
@@ -79,11 +81,22 @@ public final class DisplayBatcher {
 
     public static void submit(GuiGraphicsExtractor graphics, GuiElementRenderState element) {
         GuiGraphicsExtractor active = session;
+        ScreenRectangle bounds = element.bounds();
         if (active == null || active.guiRenderState != graphics.guiRenderState) {
+            if (bounds != null) {
+                Minecraft mc = Minecraft.getInstance();
+                int vw = mc != null && mc.getWindow() != null ? mc.getWindow().getGuiScaledWidth() : Integer.MAX_VALUE;
+                int vh = mc != null && mc.getWindow() != null ? mc.getWindow().getGuiScaledHeight() : Integer.MAX_VALUE;
+                if (isClippedOrEmpty(bounds, vw, vh)) {
+                    return;
+                }
+                if (element instanceof Blur.RenderState blurState) {
+                    blurState.requestBlur(vw, vh);
+                }
+            }
             graphics.guiRenderState.addGuiElement(element);
             return;
         }
-        ScreenRectangle bounds = element.bounds();
         if (bounds == null) {
             flush();
             graphics.guiRenderState.addGuiElement(element);
@@ -99,14 +112,18 @@ public final class DisplayBatcher {
         if (x1 <= 0 || y1 <= 0 || x0 >= viewportWidth || y0 >= viewportHeight) {
             return;
         }
+        if (element instanceof Blur.RenderState blurState) {
+            blurState.requestBlur(viewportWidth, viewportHeight);
+        }
         GuiPipeline pipeline = element.pipeline();
         TextureSetup textureSetup = element.textureSetup();
         ScreenRectangle scissor = element.scissorArea();
         BatchRenderState target = null;
         for (int i = PENDING.size() - 1; i >= 0; i--) {
             BatchRenderState batch = PENDING.get(i);
-            if (target == null && batch.accepts(pipeline, textureSetup, scissor)) {
+            if (batch.accepts(pipeline, textureSetup, scissor)) {
                 target = batch;
+                break;
             }
             if (batch.overlaps(x0, y0, x1, y1)) {
                 break;
@@ -117,6 +134,14 @@ public final class DisplayBatcher {
             PENDING.add(target);
         }
         target.add(element, x0, y0, x1, y1);
+    }
+
+    private static boolean isClippedOrEmpty(ScreenRectangle bounds, int vw, int vh) {
+        int x0 = bounds.left();
+        int y0 = bounds.top();
+        int x1 = x0 + bounds.width();
+        int y1 = y0 + bounds.height();
+        return x1 <= x0 || y1 <= y0 || x1 <= 0 || y1 <= 0 || x0 >= vw || y0 >= vh;
     }
 
     public static Matrix3x2f pose(GuiGraphicsExtractor graphics) {
@@ -138,7 +163,9 @@ public final class DisplayBatcher {
         for (int i = 0, size = LEASED.size(); i < size; i++) {
             BatchRenderState batch = LEASED.get(i);
             batch.reset();
-            POOL.add(batch);
+            if (POOL.size() < MAX_POOL) {
+                POOL.add(batch);
+            }
         }
         LEASED.clear();
     }

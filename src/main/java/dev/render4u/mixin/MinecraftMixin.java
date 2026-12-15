@@ -5,6 +5,9 @@ import dev.render4u.Render4U;
 import dev.render4u.config.ConfigManager;
 import dev.render4u.core.event.impl.EventTick;
 import dev.render4u.gui.OnboardingScreen;
+import dev.render4u.render.display.Textures;
+import dev.render4u.render.display.image.Image;
+import dev.render4u.render.font.ttf.TTFFontManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +28,7 @@ public abstract class MinecraftMixin {
                 && mc.gui.screen() instanceof TitleScreen titleScreen) {
             mc.gui.setScreen(new OnboardingScreen(titleScreen));
         }
+        ConfigManager.flushIfDirty();
         if (Render4U.getEventBus() != null) {
             Render4U.getEventBus().post(new EventTick());
         }
@@ -43,5 +47,8 @@ public abstract class MinecraftMixin {
     @Inject(method = "close", at = @At("HEAD"))
     private void render4u$onClose(CallbackInfo ci) {
         ConfigManager.save();
+        TTFFontManager.close();
+        Image.clearCustom();
+        Textures.clear();
     }
 }

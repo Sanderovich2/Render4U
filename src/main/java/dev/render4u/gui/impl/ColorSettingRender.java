@@ -42,7 +42,7 @@ public class ColorSettingRender extends SettingRender {
     @Override
     public float height(Setting<?> s, float k) {
         ColorSetting cs = (ColorSetting) s;
-        float openProgress = gui.getAnim("cp_open_" + cs.getName(), open == cs ? 1.0f : 0.0f);
+        float openProgress = gui.getSettingAnim("cp_open_" + cs.getConfigKey(), open == cs ? 1.0f : 0.0f);
         float extra = (105.0f + (cs.hasAlpha() ? 18.0f : 0.0f)) * k;
         return (30.0f * k) + extra * openProgress;
     }
@@ -77,7 +77,7 @@ public class ColorSettingRender extends SettingRender {
         Draw.text(g, MsdfFonts.SF_MEDIUM, cs.getDisplayName(), x, y + 5.0f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
         Draw.rect(g, prevX, prevY, prevW, prevH, 4.0f * k, ColorMath.multiplyAlpha(cs.get(), a));
         Draw.border(g, prevX, prevY, prevW, prevH, 4.0f * k, 0.8f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 68), a));
-        float openProgress = gui.animValue("cp_open_" + cs.getName(), open == cs ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float openProgress = gui.animSettingValue("cp_open_" + cs.getConfigKey(), open == cs ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
         if (openProgress <= 0.01f) return;
 
         float currentAlpha = a * openProgress;

@@ -37,6 +37,10 @@ public abstract class Setting<T> {
         return name;
     }
 
+    public String getConfigKey() {
+        return translationKey != null && !translationKey.isBlank() ? translationKey : name;
+    }
+
     public String getDescription() {
         return description;
     }

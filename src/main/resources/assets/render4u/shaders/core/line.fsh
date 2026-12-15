@@ -8,12 +8,10 @@ layout(location = 3) flat in ivec2 params;
 
 layout(location = 0) out vec4 fragColor;
 
-const float PADDING = 1.0;
-
 void main() {
     float radius = float(params.x) * 0.25;
-    float extent = 2.0 * (halfSize.x - radius - PADDING);
-    float t = localPos.x + halfSize.x - radius - PADDING;
+    float extent = 2.0 * (halfSize.x - radius);
+    float t = localPos.x + halfSize.x - radius;
     vec2 dv = vec2(max(max(-t, t - extent), 0.0), localPos.y);
     float d = length(dv) - radius;
     float aa = max(length(vec2(dFdx(d), dFdy(d))), 1e-4);

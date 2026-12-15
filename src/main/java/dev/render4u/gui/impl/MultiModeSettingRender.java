@@ -23,7 +23,7 @@ public class MultiModeSettingRender extends SettingRender {
         float labelH = 14.0f * k;
         float chipH = 18.0f * k;
         float gap = 5.0f * k;
-        float innerW = 212.0f * k;
+        float innerW = GuiStyle.MODAL_INNER_W * k;
         float curX = 0;
         int rows = 1;
 
@@ -64,15 +64,15 @@ public class MultiModeSettingRender extends SettingRender {
             }
 
             boolean hovered = GuiStyle.isHovered(curX, curY, chipW, chipH, mx, my);
-            float hov = gui.animValue("mms_hov_" + mms.getName() + mode, hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
-            float sel = gui.animValue("mms_sel_" + mms.getName() + mode, isSel ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+            float hov = gui.animSettingValue("mms_hov_" + mms.getConfigKey() + "_" + mode, hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+            float sel = gui.animSettingValue("mms_sel_" + mms.getConfigKey() + "_" + mode, isSel ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-            int baseBg = ColorMath.lerp(ColorUtil.rgb(45, 42, 59), ColorUtil.rgb(61, 56, 79), hov);
+            int baseBg = ColorMath.lerp(GuiStyle.BG_CONTROL, GuiStyle.BG_CONTROL_HOVER, hov);
             int chipLeft = ColorMath.lerp(baseBg, accent, sel);
             int chipRight = ColorMath.lerp(baseBg, accentSecond, sel);
             int textCol = ColorMath.lerp(
                     ColorMath.lerp(ColorUtil.rgb(209, 213, 219), ColorUtil.WHITE, hov),
-                    ColorUtil.rgb(27, 19, 51),
+                    GuiStyle.TEXT_DARK_ACCENT,
                     sel
             );
 

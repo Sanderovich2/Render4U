@@ -26,7 +26,6 @@ public class OrderSettingRender extends SettingRender {
     private static final float CHIP_GAP = 4.5f;
     private static final float TRAY_PAD = 4.0f;
     private static final float LABEL_HEIGHT = 14.0f;
-    private static final float DEFAULT_PANEL_INNER_W = 212.0f;
     private static final float RESET_FONT_SIZE = 8.6f;
     private static final float RESET_PAD_X = 8.0f;
     private static final float RESET_HEIGHT = 13.0f;
@@ -111,7 +110,7 @@ public class OrderSettingRender extends SettingRender {
     @Override
     public float height(Setting<?> s, float k) {
         OrderSetting os = (OrderSetting) s;
-        TrayLayout layout = computeLayout(os, 0.0f, 0.0f, DEFAULT_PANEL_INNER_W * k, k);
+        TrayLayout layout = computeLayout(os, 0.0f, 0.0f, GuiStyle.MODAL_INNER_W * k, k);
         return LABEL_HEIGHT * k + 4.0f * k + layout.trayH + 6.0f * k;
     }
 
@@ -129,8 +128,8 @@ public class OrderSettingRender extends SettingRender {
         boolean modified = !os.isDefault();
         float[] rb = resetBounds(x, y, w, k);
         boolean resetHovered = modified && !isDraggingThis && GuiStyle.isHovered(rb[0], rb[1], rb[2], rb[3], mx, my);
-        float resetHov = gui.animValue("ord_rst_" + os.getName(), resetHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
-        float modAnim = gui.animValue("ord_mod_" + os.getName(), modified ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float resetHov = gui.animSettingValue("ord_rst_" + os.getConfigKey(), resetHovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float modAnim = gui.animSettingValue("ord_mod_" + os.getConfigKey(), modified ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
         float bgVis = Math.max(modAnim * 0.45f, resetHov);
         if (bgVis > 0.01f) {
@@ -167,16 +166,16 @@ public class OrderSettingRender extends SettingRender {
 
         Slot draggedSlot = null;
         for (Slot slot : layout.slots) {
-            String posKeyX = "ord_x_" + os.getName() + "_" + slot.item();
-            String posKeyY = "ord_y_" + os.getName() + "_" + slot.item();
-            if (!gui.hasAnim(posKeyX)) {
-                gui.setAnim(posKeyX, slot.x() - x);
+            String posKeyX = "ord_x_" + os.getConfigKey() + "_" + slot.item();
+            String posKeyY = "ord_y_" + os.getConfigKey() + "_" + slot.item();
+            if (!gui.hasSettingAnim(posKeyX)) {
+                gui.setSettingAnim(posKeyX, slot.x() - x);
             }
-            if (!gui.hasAnim(posKeyY)) {
-                gui.setAnim(posKeyY, slot.y() - layout.trayY);
+            if (!gui.hasSettingAnim(posKeyY)) {
+                gui.setSettingAnim(posKeyY, slot.y() - layout.trayY);
             }
-            float drawX = x + gui.animValue(posKeyX, slot.x() - x, dt, SLOT_ANIM_SPEED);
-            float drawY = layout.trayY + gui.animValue(posKeyY, slot.y() - layout.trayY, dt, SLOT_ANIM_SPEED);
+            float drawX = x + gui.animSettingValue(posKeyX, slot.x() - x, dt, SLOT_ANIM_SPEED);
+            float drawY = layout.trayY + gui.animSettingValue(posKeyY, slot.y() - layout.trayY, dt, SLOT_ANIM_SPEED);
 
             if (isDraggingThis && slot.item().equals(draggingItem)) {
                 draggedSlot = slot;
@@ -199,7 +198,7 @@ public class OrderSettingRender extends SettingRender {
     private void renderChip(GuiGraphicsExtractor g, OrderSetting os, Slot slot, float drawX, float drawY,
                             float k, float a, float dt,
                             boolean isDragged, int accent, int accentSecond) {
-        float dragLift = gui.animValue("ord_drag_" + os.getName() + "_" + slot.item(), isDragged ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float dragLift = gui.animSettingValue("ord_drag_" + os.getConfigKey() + "_" + slot.item(), isDragged ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
         float chipAlpha = a * (os.isItemActive(slot.item()) || isDragged ? 1.0f : 0.55f);
         int bgLeft = ColorMath.lerp(ColorUtil.rgb(45, 42, 59), ColorUtil.rgb(58, 54, 78), dragLift);

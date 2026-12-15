@@ -1,0 +1,32 @@
+{
+  "2": [
+    "public class MyMod extends Module {",
+    "  BooleanSetting active = new BooleanSetting(\"Active\", true);",
+    "  public MyMod() {",
+    "    super(\"MyMod\", \"Desc\", Category.RENDER);",
+    "    addSettings(active);",
+    "  }",
+    "  @EventTarget public void onHud(EventDisplay e) { ... }",
+    "}"
+  ],
+  "3": [
+    "DrawRect.create()",
+    "  .bounds(x, y, w, h).rounding(8)",
+    "  .bg(ColorUtil.rgba(13, 15, 21, 200))",
+    "  .blur(2).glass(true)",
+    "  .outlineGradientH(1, flowFirst, flowSecond)",
+    "  .render(e.graphics());",
+    "Text.of(MsdfFonts.SF_MEDIUM, \"HUD\", x, y, 10)",
+    "  .render(e.graphics());"
+  ],
+  "4": [
+    "@EventTarget",
+    "public void onWorld(EventRender3D e) {",
+    "  Vector2f pos = Render3D.project(e.graphics(), x, y, z);",
+    "  Render3D.drawBox3D(",
+    "    e.graphics(), box, Theme.current.flowFirst(), 1.5f",
+    "  );",
+    "  Render3D.drawDistanceTag(e.graphics(), \"Target\", x, y, z, bg);",
+    "}"
+  ]
+}

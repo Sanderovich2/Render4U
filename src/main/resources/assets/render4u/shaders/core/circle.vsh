@@ -22,10 +22,12 @@ layout(location = 1) out vec4 vertexColor;
 layout(location = 2) flat out vec2 halfSize;
 layout(location = 3) flat out ivec2 params;
 
+const float PADDING = 1.0;
+
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
     localPos = UV0;
-    halfSize = abs(UV0);
+    halfSize = abs(UV0) - PADDING;
     params = UV2 & 0xFFFF;
     vertexColor = Color * ColorModulator;
 }

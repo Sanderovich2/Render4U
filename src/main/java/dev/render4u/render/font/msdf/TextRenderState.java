@@ -55,10 +55,30 @@ public final class TextRenderState implements GuiElementRenderState {
     @Override
     public void buildVertices(VertexConsumer consumer) {
         float[] quads = layout.quads();
+        int glyphCount = layout.glyphCount();
+        if (function == null) {
+            int solidColor = ColorMath.multiplyAlpha(solid, alpha);
+            for (int g = 0; g < glyphCount; g++) {
+                int o = g * TextLayout.STRIDE;
+                float x0 = quads[o];
+                float y0 = quads[o + 1];
+                float x1 = quads[o + 2];
+                float y1 = quads[o + 3];
+                float u0 = quads[o + 4];
+                float v0 = quads[o + 5];
+                float u1 = quads[o + 6];
+                float v1 = quads[o + 7];
+                vertex(consumer, x0, y0, u0, v0, solidColor);
+                vertex(consumer, x0, y1, u0, v1, solidColor);
+                vertex(consumer, x1, y1, u1, v1, solidColor);
+                vertex(consumer, x1, y0, u1, v0, solidColor);
+            }
+            return;
+        }
         int[] indices = layout.indices();
         float invWidth = layout.width() > 0.0F ? 1.0F / layout.width() : 0.0F;
         float invHeight = layout.height() > 0.0F ? 1.0F / layout.height() : 0.0F;
-        for (int g = 0; g < layout.glyphCount(); g++) {
+        for (int g = 0; g < glyphCount; g++) {
             int o = g * TextLayout.STRIDE;
             float x0 = quads[o];
             float y0 = quads[o + 1];
@@ -77,9 +97,6 @@ public final class TextRenderState implements GuiElementRenderState {
     }
 
     private int color(int index, float nx, float ny) {
-        if (function == null) {
-            return ColorMath.multiplyAlpha(solid, alpha);
-        }
         return ColorMath.multiplyAlpha(function.color(index, Math.clamp(nx, 0.0F, 1.0F), Math.clamp(ny, 0.0F, 1.0F)), alpha);
     }
 

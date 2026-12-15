@@ -69,7 +69,7 @@ public class KeybindSettingRender extends SettingRender {
         Draw.text(g, MsdfFonts.SF_MEDIUM, ks.getDisplayName(), x, y + 4.5f * k, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
 
         boolean hovered = GuiStyle.isHovered(bindX, bindY, bindW, bindH, mx, my);
-        float hov = gui.animValue("kb_hov_" + ks.getName(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float hov = gui.animSettingValue("kb_hov_" + ks.getConfigKey(), hovered ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
         int bBgLeft = isBind ? ColorMath.multiplyAlpha(accent, 0.35f) : ColorMath.lerp(ColorUtil.rgb(36, 43, 59), ColorUtil.rgb(53, 61, 80), hov);
         int bBgRight = isBind ? ColorMath.multiplyAlpha(accentSecond, 0.35f) : bBgLeft;
@@ -100,7 +100,7 @@ public class KeybindSettingRender extends SettingRender {
 
         if (mx >= bindX - 2.0f * k && mx <= bindX + bindW + 2.0f * k && my >= bindY - 2.0f * k && my <= bindY + bindH + 2.0f * k) {
             boolean isLeft = (button == InputConstants.MOUSE_BUTTON_LEFT || button == 0);
-            boolean isRight = (button == InputConstants.MOUSE_BUTTON_RIGHT || button == 3);
+            boolean isRight = (button == InputConstants.MOUSE_BUTTON_RIGHT || button == 1);
             if (isRight) {
                 ks.set(InputConstants.UNKNOWN.getValue());
                 binding = null;

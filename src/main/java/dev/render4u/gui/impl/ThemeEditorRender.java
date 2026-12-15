@@ -22,7 +22,7 @@ public class ThemeEditorRender {
     private static final int MAX_NAME_LENGTH = 24;
     private static final float PANEL_WIDTH = GuiStyle.MODAL_WIDTH;
     private static final float PANEL_HEIGHT = 258.0f;
-    private static final float PAD_X = 14.0f;
+    private static final float PAD_X = GuiStyle.MODAL_PAD_X;
     private static final float NAME_HEIGHT = 18.0f;
     private static final float SELECTOR_ROW_HEIGHT = 26.0f;
     private static final float SV_HEIGHT = 55.0f;
@@ -249,12 +249,7 @@ public class ThemeEditorRender {
     }
 
     private String visibleName(float k, float maxTextW) {
-        if (nameInput.isEmpty()) return "";
-        String vis = nameInput;
-        while (!vis.isEmpty() && MsdfFonts.SF_MEDIUM.width(vis, 9.0f * k) > maxTextW) {
-            vis = vis.substring(1);
-        }
-        return vis;
+        return GuiStyle.truncateStart(MsdfFonts.SF_MEDIUM, nameInput, 9.0f * k, maxTextW);
     }
 
     private void renderSelectorRow(GuiGraphicsExtractor g, float k, float easeA, float mx, float my, float dt, int c0, int c1) {
@@ -453,7 +448,7 @@ public class ThemeEditorRender {
                     nameInput = "";
                     nameSelectedAll = false;
                 } else if (!nameInput.isEmpty()) {
-                    nameInput = nameInput.substring(0, nameInput.length() - 1);
+                    nameInput = GuiStyle.backspace(nameInput);
                 }
                 return true;
             }

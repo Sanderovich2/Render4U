@@ -12,6 +12,7 @@ public class ColorSetting extends Setting<Integer> {
     private float cachedSat = 0.0f;
     private float cachedBri = 1.0f;
     private boolean settingFromHsb = false;
+    private transient String cachedHex;
 
     public ColorSetting(String name, int defaultArgb, boolean hasAlpha, String description, Supplier<Boolean> visibility) {
         super(name, defaultArgb, description, visibility);
@@ -60,6 +61,7 @@ public class ColorSetting extends Setting<Integer> {
 
     @Override
     public void set(Integer newValue) {
+        cachedHex = null;
         super.set(newValue);
         if (!settingFromHsb && newValue != null) {
             float[] hsb = new float[3];
@@ -108,10 +110,13 @@ public class ColorSetting extends Setting<Integer> {
     }
 
     public String toHex() {
-        if (hasAlpha) {
-            return String.format(Locale.US, "#%02X%02X%02X%02X", getAlpha(), getRed(), getGreen(), getBlue());
-        } else {
-            return String.format(Locale.US, "#%02X%02X%02X", getRed(), getGreen(), getBlue());
+        if (cachedHex == null) {
+            if (hasAlpha) {
+                cachedHex = String.format(Locale.US, "#%02X%02X%02X%02X", getAlpha(), getRed(), getGreen(), getBlue());
+            } else {
+                cachedHex = String.format(Locale.US, "#%02X%02X%02X", getRed(), getGreen(), getBlue());
+            }
         }
+        return cachedHex;
     }
 }

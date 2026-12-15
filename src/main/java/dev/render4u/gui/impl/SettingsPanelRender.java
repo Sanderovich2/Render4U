@@ -124,12 +124,17 @@ public class SettingsPanelRender {
     public float computeContentHeight(Module mod, float k) {
         if (mod == null) return 140.0f * k;
         float h = 0.0f;
-        for (Setting<?> setting : mod.getSettings()) {
-            if (!setting.isVisible()) continue;
-            SettingRender sr = getRender(setting);
-            if (sr != null) {
-                h += sr.height(setting, k);
+        gui.setAnimScope(mod.getName());
+        try {
+            for (Setting<?> setting : mod.getSettings()) {
+                if (!setting.isVisible()) continue;
+                SettingRender sr = getRender(setting);
+                if (sr != null) {
+                    h += sr.height(setting, k);
+                }
             }
+        } finally {
+            gui.setAnimScope("");
         }
         return h;
     }
@@ -186,28 +191,36 @@ public class SettingsPanelRender {
         float closeX = panelX + panelW - 14.0f * k - closeSize;
         float closeY = panelY + 9.0f * k;
         boolean closeHovered = GuiStyle.isHovered(closeX, closeY, closeSize, closeSize, mx, my);
-        int closeCol = ColorMath.multiplyAlpha(closeHovered ? ColorUtil.WHITE : ColorUtil.rgb(136, 146, 176), easeA);
+        int closeCol = ColorMath.multiplyAlpha(closeHovered ? ColorUtil.WHITE : GuiStyle.TEXT_MUTED, easeA);
 
         GuiStyle.drawCloseCross(g, closeX + closeSize / 2.0f, closeY + closeSize / 2.0f, 3.5f * k, 1.4f * k, closeCol);
-        Draw.rect(g, panelX + 12.0f * k, panelY + 34.0f * k, panelW - 24.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(ColorUtil.rgba(255, 255, 255, 34), easeA));
+        Draw.rect(g, panelX + 12.0f * k, panelY + 34.0f * k, panelW - 24.0f * k, 1.0f, 0.5f, ColorMath.multiplyAlpha(GuiStyle.BORDER_MODAL, easeA));
         float clipTop = panelY + 36.0f * k;
         float clipBottom = panelY + panelH - 10.0f * k;
         g.enableScissor((int) panelX, (int) clipTop, (int) (panelX + panelW), (int) clipBottom);
 
-        float panelPadX = 14.0f * k;
+        float panelPadX = GuiStyle.MODAL_PAD_X * k;
         float panelInnerW = panelW - panelPadX * 2.0f;
         float setCurY = panelY + 42.0f * k - scrollOffset;
 
         float totalHeight = 0.0f;
-        for (Setting<?> setting : mod.getSettings()) {
-            if (!setting.isVisible()) continue;
-            SettingRender sr = getRender(setting);
-            if (sr == null) continue;
+        float cullMargin = 16.0f * k;
+        gui.setAnimScope(mod.getName());
+        try {
+            for (Setting<?> setting : mod.getSettings()) {
+                if (!setting.isVisible()) continue;
+                SettingRender sr = getRender(setting);
+                if (sr == null) continue;
 
-            float sh = sr.height(setting, k);
-            totalHeight += sh;
-            sr.render(g, setting, panelX + panelPadX, setCurY, panelInnerW, k, easeA, mx, my, dt);
-            setCurY += sh;
+                float sh = sr.height(setting, k);
+                totalHeight += sh;
+                if (setCurY + sh + cullMargin >= clipTop && setCurY - cullMargin <= clipBottom) {
+                    sr.render(g, setting, panelX + panelPadX, setCurY, panelInnerW, k, easeA, mx, my, dt);
+                }
+                setCurY += sh;
+            }
+        } finally {
+            gui.setAnimScope("");
         }
 
         float maxScroll = Math.max(0.0f, totalHeight - (panelH - 50.0f * k));
@@ -234,20 +247,25 @@ public class SettingsPanelRender {
             close();
             return true;
         }
-        float panelPadX = 14.0f * k;
+        float panelPadX = GuiStyle.MODAL_PAD_X * k;
         float panelInnerW = panelW - panelPadX * 2.0f;
         float setCurY = panelY + 42.0f * k - scrollOffset;
 
-        for (Setting<?> setting : currentModule.getSettings()) {
-            if (!setting.isVisible()) continue;
-            SettingRender sr = getRender(setting);
-            if (sr == null) continue;
+        gui.setAnimScope(currentModule.getName());
+        try {
+            for (Setting<?> setting : currentModule.getSettings()) {
+                if (!setting.isVisible()) continue;
+                SettingRender sr = getRender(setting);
+                if (sr == null) continue;
 
-            float sh = sr.height(setting, k);
-            if (sr.click(setting, mx, my, panelX + panelPadX, setCurY, panelInnerW, k, button)) {
-                return true;
+                float sh = sr.height(setting, k);
+                if (sr.click(setting, mx, my, panelX + panelPadX, setCurY, panelInnerW, k, button)) {
+                    return true;
+                }
+                setCurY += sh;
             }
-            setCurY += sh;
+        } finally {
+            gui.setAnimScope("");
         }
 
         return true;
@@ -261,18 +279,23 @@ public class SettingsPanelRender {
         float panelX = (screenW - panelW) / 2.0f;
         float panelY = (screenH - panelH) / 2.0f;
 
-        float panelPadX = 14.0f * k;
+        float panelPadX = GuiStyle.MODAL_PAD_X * k;
         float panelInnerW = panelW - panelPadX * 2.0f;
         float setCurY = panelY + 42.0f * k - scrollOffset;
 
-        for (Setting<?> setting : currentModule.getSettings()) {
-            if (!setting.isVisible()) continue;
-            SettingRender sr = getRender(setting);
-            if (sr == null) continue;
+        gui.setAnimScope(currentModule.getName());
+        try {
+            for (Setting<?> setting : currentModule.getSettings()) {
+                if (!setting.isVisible()) continue;
+                SettingRender sr = getRender(setting);
+                if (sr == null) continue;
 
-            float sh = sr.height(setting, k);
-            sr.drag(setting, mx, my, panelX + panelPadX, setCurY, panelInnerW, k);
-            setCurY += sh;
+                float sh = sr.height(setting, k);
+                sr.drag(setting, mx, my, panelX + panelPadX, setCurY, panelInnerW, k);
+                setCurY += sh;
+            }
+        } finally {
+            gui.setAnimScope("");
         }
     }
 

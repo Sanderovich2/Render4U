@@ -35,6 +35,11 @@ public final class Textures {
         return gif;
     }
 
+    public static void clear() {
+        GIFS.values().forEach(GifTexture::close);
+        GIFS.clear();
+    }
+
     private static Identifier withExtension(Identifier id, String extension) {
         return id.getPath().endsWith(extension)
                 ? id

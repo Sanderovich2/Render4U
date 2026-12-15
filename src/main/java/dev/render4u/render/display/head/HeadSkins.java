@@ -1,6 +1,7 @@
 package dev.render4u.render.display.head;
 
 import com.mojang.authlib.GameProfile;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -10,12 +11,12 @@ import net.minecraft.world.entity.player.PlayerSkin;
 
 final class HeadSkins {
     private static final int LIMIT = 128;
-    private static final Map<UUID, Supplier<PlayerSkin>> CACHE = new LinkedHashMap<>(32, 0.75F, true) {
+    private static final Map<UUID, Supplier<PlayerSkin>> CACHE = Collections.synchronizedMap(new LinkedHashMap<>(32, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<UUID, Supplier<PlayerSkin>> eldest) {
             return size() > LIMIT;
         }
-    };
+    });
 
     private HeadSkins() {
     }

@@ -67,9 +67,9 @@ public class ModuleCardRender {
 
         int accentPrimary = Theme.current.flowFirst();
         int accentSecondary = Theme.current.flowSecond();
-        int cardBg = ColorMath.lerp(ColorUtil.rgb(21, 26, 40), ColorUtil.rgb(28, 35, 54), hov);
-        int borderLeft = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
-        int borderRight = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentSecondary, 0.55f), hov);
+        int cardBg = ColorMath.lerp(GuiStyle.BG_CARD, GuiStyle.BG_CARD_HOVER, hov);
+        int borderLeft = ColorMath.lerp(GuiStyle.BORDER_CARD, ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
+        int borderRight = ColorMath.lerp(GuiStyle.BORDER_CARD, ColorMath.multiplyAlpha(accentSecondary, 0.55f), hov);
 
         DrawRect card = DrawRect.create()
                 .bounds(cx, drawCy, colW, cardH)
@@ -224,7 +224,7 @@ public class ModuleCardRender {
         float gearY = cy + 8.5f * k;
         float gearPad = 2.0f * k;
         boolean isLeft = (button == InputConstants.MOUSE_BUTTON_LEFT || button == 0);
-        boolean isRight = (button == InputConstants.MOUSE_BUTTON_RIGHT || button == 3);
+        boolean isRight = (button == InputConstants.MOUSE_BUTTON_RIGHT || button == 1);
 
         if (mx >= switchX - 2.0f * k && mx <= switchX + switchW + 2.0f * k && my >= switchY - 2.0f * k && my <= switchY + switchH + 2.0f * k) {
             if (isLeft) {

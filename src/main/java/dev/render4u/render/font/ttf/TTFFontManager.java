@@ -55,4 +55,12 @@ public final class TTFFontManager {
         }
         return FONTS.get(name.toLowerCase());
     }
+
+    public static void close() {
+        for (TTFFont font : FONTS.values()) {
+            font.close();
+        }
+        FONTS.clear();
+        ROBOTO = null;
+    }
 }

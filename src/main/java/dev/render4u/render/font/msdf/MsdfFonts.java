@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import dev.render4u.gui.GuiStyle;
 import net.minecraft.resources.Identifier;
 
 public final class MsdfFonts {
@@ -64,6 +65,7 @@ public final class MsdfFonts {
     public static void reload() {
         REGISTRY.values().forEach(MsdfFont::reload);
         TextLayout.clear();
+        GuiStyle.clearTextCache();
     }
 
     private static Identifier id(String path) {

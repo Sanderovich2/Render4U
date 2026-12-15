@@ -69,13 +69,41 @@ public final class MsdfFont {
     }
 
     public float width(CharSequence text, float size, float letterSpacing) {
-        float spacing = size > 0.0F ? letterSpacing / size : 0.0F;
+        if (text == null || text.isEmpty() || size <= 0.0F) {
+            return 0.0F;
+        }
+        if (text instanceof String str && str.length() <= 256) {
+            return TextLayout.of(this, str, letterSpacing / size).width() * size;
+        }
+        return measureWidth(text, size, letterSpacing);
+    }
+
+    public float measureWidth(CharSequence text, float size) {
+        return measureWidth(text, size, 0.0F);
+    }
+
+    public float measureWidth(CharSequence text, float size, float letterSpacing) {
+        if (text == null || text.isEmpty() || size <= 0.0F) {
+            return 0.0F;
+        }
+        float spacing = letterSpacing / size;
         float pen = 0.0F;
+        float maxWidth = 0.0F;
         int count = 0;
         int prev = -1;
         for (int i = 0; i < text.length(); ) {
             int codePoint = Character.codePointAt(text, i);
             i += Character.charCount(codePoint);
+            if (codePoint == '\n') {
+                float lineW = count > 0 ? (pen - spacing) * size : 0.0F;
+                if (lineW > maxWidth) {
+                    maxWidth = lineW;
+                }
+                pen = 0.0F;
+                count = 0;
+                prev = -1;
+                continue;
+            }
             if (codePoint < 32 && codePoint != '\t') {
                 continue;
             }
@@ -86,7 +114,8 @@ public final class MsdfFont {
             prev = codePoint;
             count++;
         }
-        return count > 0 ? (pen - spacing) * size : 0.0F;
+        float lastW = count > 0 ? (pen - spacing) * size : 0.0F;
+        return Math.max(maxWidth, lastW);
     }
 
     public float lineHeight(float size) {

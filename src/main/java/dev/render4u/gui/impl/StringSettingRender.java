@@ -56,9 +56,9 @@ public class StringSettingRender extends SettingRender {
         Draw.text(g, MsdfFonts.SF_MEDIUM, ss.getDisplayName(), x, y, 10.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(226, 232, 240), a));
 
         boolean hovered = GuiStyle.isHovered(x, boxY, w, boxH, mx, my);
-        float hov = gui.animValue("str_hov_" + ss.getName(), (hovered || focused) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float hov = gui.animSettingValue("str_hov_" + ss.getConfigKey(), (hovered || focused) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
 
-        int bgCol = ColorMath.lerp(ColorUtil.rgb(20, 23, 36), ColorUtil.rgb(26, 31, 48), hov);
+        int bgCol = ColorMath.lerp(GuiStyle.BG_INPUT, GuiStyle.BG_INPUT_HOVER, hov);
         int idleBorder = ColorUtil.rgba(255, 255, 255, 48);
         int borderLeft = focused ? accent : ColorMath.lerp(idleBorder, ColorMath.multiplyAlpha(accent, 0.6f), hov);
         int borderRight = focused ? accentSecond : ColorMath.lerp(idleBorder, ColorMath.multiplyAlpha(accentSecond, 0.6f), hov);
@@ -85,10 +85,7 @@ public class StringSettingRender extends SettingRender {
                 Draw.text(g, MsdfFonts.SF_MEDIUM, ph, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), a));
             }
         } else {
-            String renderText = val;
-            while (!renderText.isEmpty() && MsdfFonts.SF_MEDIUM.width(renderText, 9.0f * k) > maxTextW) {
-                renderText = renderText.substring(1);
-            }
+            String renderText = GuiStyle.truncateStart(MsdfFonts.SF_MEDIUM, val, 9.0f * k, maxTextW);
             Draw.text(g, MsdfFonts.SF_MEDIUM, renderText, x + textPadX, textY, 9.0f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, a));
 
             if (focused) {
@@ -125,7 +122,7 @@ public class StringSettingRender extends SettingRender {
             if (cur == null) cur = "";
             if (cur.length() < focusedSetting.getMaxLength()) {
                 focusedSetting.set(cur + ch);
-                ConfigManager.save();
+                ConfigManager.markDirty();
             }
             return true;
         }
@@ -145,8 +142,8 @@ public class StringSettingRender extends SettingRender {
         if (key == InputConstants.KEY_BACKSPACE || event.keycode() == InputConstants.KEYCODE_BACKSPACE) {
             String cur = focusedSetting.get();
             if (cur != null && !cur.isEmpty()) {
-                focusedSetting.set(cur.substring(0, cur.length() - 1));
-                ConfigManager.save();
+                focusedSetting.set(GuiStyle.backspace(cur));
+                ConfigManager.markDirty();
             }
             return true;
         }
@@ -161,7 +158,7 @@ public class StringSettingRender extends SettingRender {
                     combined = combined.substring(0, focusedSetting.getMaxLength());
                 }
                 focusedSetting.set(combined);
-                ConfigManager.save();
+                ConfigManager.markDirty();
             }
             return true;
         }

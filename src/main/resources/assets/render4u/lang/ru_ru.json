@@ -88,10 +88,13 @@
   "onboarding.langEnTitle": "English",
   "onboarding.langEnDesc": "Английский интерфейс и справка",
   "onboarding.skip": "Пропустить",
+  "onboarding.skipDual": "Skip / Пропустить",
   "onboarding.back": "Назад",
   "onboarding.next": "Далее",
   "onboarding.continue": "Продолжить",
   "onboarding.finish": "Перейти в меню",
+  "onboarding.copy": "Копировать",
+  "onboarding.copied": "Скопировано",
 
   "onboarding.doc1.title": "Интерфейс и управление",
   "onboarding.doc1.subtitle": "Основные приемы работы с меню и HUD.",
@@ -120,5 +123,5 @@
   "onboarding.doc4.subtitle": "Работа с шиной событий и утилитой Render3D.",
   "onboarding.doc4.p1": "Основные события в пакете core.event.impl: EventTick (тики), EventKey (клавиши), EventDisplay (2D HUD) и EventRender3D (мир).",
   "onboarding.doc4.p2": "Отдельный слушатель вне модуля можно повесить вручную вызовом Render4U.getEventBus().register(handler).",
-  "onboarding.doc4.p3": "Render3D.project(x, y, z) переводит мировые координаты на экран, а drawBox3D и drawDistanceTag рисуют 3D-рамки и метки."
+  "onboarding.doc4.p3": "Render3D.project(graphics, x, y, z) переводит мировые координаты на экран, а drawBox3D и drawDistanceTag рисуют 3D-рамки и метки."
 }

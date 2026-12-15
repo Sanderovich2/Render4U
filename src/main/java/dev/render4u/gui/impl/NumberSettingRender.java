@@ -11,6 +11,7 @@ import dev.render4u.render.display.element.DrawRect;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.render.font.msdf.Text;
 import dev.render4u.theme.Theme;
+import dev.render4u.util.KeyUtil;
 import dev.render4u.util.color.ColorMath;
 import dev.render4u.util.color.ColorUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -18,6 +19,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 
 public class NumberSettingRender extends SettingRender {
+    private static final int MAX_INPUT_LENGTH = 24;
     private NumberSetting dragging = null;
     private NumberSetting editingSetting = null;
     private String inputBuffer = "";
@@ -104,13 +106,13 @@ public class NumberSettingRender extends SettingRender {
 
         float targetT = (float) ((ns.get() - ns.getMin()) / (ns.getMax() - ns.getMin()));
         targetT = Math.max(0.0f, Math.min(1.0f, targetT));
-        float t = gui.animValue("slider_t_" + ns.getName(), targetT, dt, GuiStyle.ANIM_SPEED_PANEL);
+        float t = gui.animSettingValue("slider_t_" + ns.getConfigKey(), targetT, dt, GuiStyle.ANIM_SPEED_PANEL);
         if (t > 0.005f) {
             Draw.gradH(g, slX, slY, w * t, sliderH, 3.0f * k, ColorMath.multiplyAlpha(accent, a), ColorMath.multiplyAlpha(accentSecond, a));
         }
 
         boolean hovered = (mx >= slX - 4.0f * k && mx <= slX + w + 4.0f * k && my >= slY - 4.0f * k && my <= slY + sliderH + 4.0f * k);
-        float dragAnim = gui.animValue("slider_drag_" + ns.getName(), (dragging == ns || hovered) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
+        float dragAnim = gui.animSettingValue("slider_drag_" + ns.getConfigKey(), (dragging == ns || hovered) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_FAST);
         float knobSize = (9.0f + dragAnim * 2.0f) * k;
 
         float knobX = slX + w * t;
@@ -165,10 +167,14 @@ public class NumberSettingRender extends SettingRender {
     public boolean charTyped(CharacterEvent event) {
         if (editingSetting == null) return false;
         String ch = event.codepointAsString();
-        if (ch != null && !ch.isEmpty()) {
+        if (ch != null && !ch.isEmpty() && inputBuffer.length() < MAX_INPUT_LENGTH) {
             char c = ch.charAt(0);
-            if (Character.isDigit(c) || c == '.' || c == ',' || c == '-') {
-                inputBuffer += ch;
+            boolean isDecimal = c == '.' || c == ',';
+            boolean hasDecimal = inputBuffer.indexOf('.') >= 0 || inputBuffer.indexOf(',') >= 0;
+            if (Character.isDigit(c)
+                    || (c == '-' && inputBuffer.isEmpty() && editingSetting.getMin() < 0.0)
+                    || (isDecimal && !hasDecimal)) {
+                inputBuffer += c;
                 return true;
             }
         }
@@ -188,9 +194,33 @@ public class NumberSettingRender extends SettingRender {
             gui.setTextInputActive(false);
             return true;
         }
+        if (key == InputConstants.KEY_DELETE || event.keycode() == InputConstants.KEYCODE_DELETE) {
+            inputBuffer = "";
+            return true;
+        }
         if (key == InputConstants.KEY_BACKSPACE || event.keycode() == InputConstants.KEYCODE_BACKSPACE) {
             if (!inputBuffer.isEmpty()) {
-                inputBuffer = inputBuffer.substring(0, inputBuffer.length() - 1);
+                inputBuffer = GuiStyle.backspace(inputBuffer);
+            }
+            return true;
+        }
+        if (event.hasControlDown() && key == InputConstants.KEY_V) {
+            String clip = KeyUtil.getClipboard().trim();
+            if (!clip.isEmpty()) {
+                StringBuilder filtered = new StringBuilder();
+                boolean hasDec = false;
+                for (int i = 0; i < clip.length() && filtered.length() < MAX_INPUT_LENGTH; i++) {
+                    char c = clip.charAt(i);
+                    if (Character.isDigit(c)) {
+                        filtered.append(c);
+                    } else if (c == '-' && filtered.isEmpty() && editingSetting.getMin() < 0.0) {
+                        filtered.append(c);
+                    } else if ((c == '.' || c == ',') && !hasDec) {
+                        filtered.append(c);
+                        hasDec = true;
+                    }
+                }
+                inputBuffer = filtered.toString();
             }
             return true;
         }

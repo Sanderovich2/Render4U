@@ -17,8 +17,10 @@ import dev.render4u.render.display.batch.DisplayBatcher;
 import dev.render4u.render.display.shape.RectBuilder;
 import dev.render4u.render.display.shape.RectRenderState;
 import dev.render4u.util.color.Color;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.Minecraft;
@@ -59,6 +61,7 @@ public final class Blur extends RectBuilder<Blur> {
         private final TextureTarget[] down = new TextureTarget[LEVELS];
         private final TextureTarget[] temp = new TextureTarget[LEVELS];
         private final Map<Key, TextureTarget> outputs = new HashMap<>();
+        private final Map<GpuTextureView, Key> viewToKey = new HashMap<>();
         private int baseWidth;
         private int baseHeight;
 
@@ -80,10 +83,18 @@ public final class Blur extends RectBuilder<Blur> {
         }
 
         TextureTarget output(Key key) {
+            TextureTarget target;
             if (key.type() == Type.KAWASE && key.strength() == 1) {
-                return down(1);
+                target = down(1);
+            } else {
+                target = outputs.computeIfAbsent(key, k -> create("out " + k.type() + " " + k.strength(), k.type().outputLevel(k.strength())));
             }
-            return outputs.computeIfAbsent(key, k -> create("out " + k.type() + " " + k.strength(), k.type().outputLevel(k.strength())));
+            viewToKey.put(target.getColorTextureView(), key);
+            return target;
+        }
+
+        @Nullable Key keyForView(GpuTextureView view) {
+            return viewToKey.get(view);
         }
 
         @Override
@@ -94,6 +105,9 @@ public final class Blur extends RectBuilder<Blur> {
                 target.destroyBuffers();
             }
             outputs.clear();
+            viewToKey.clear();
+            baseWidth = 0;
+            baseHeight = 0;
         }
 
         private TextureTarget obtain(TextureTarget[] pool, int level, String label) {
@@ -128,17 +142,32 @@ public final class Blur extends RectBuilder<Blur> {
     public static final class RenderState extends RectRenderState {
         private final Key key;
         private @Nullable TextureSetup textureSetup;
+        private boolean requested;
 
         RenderState(Key key, Matrix3x2f pose, float x, float y, float width, float height, int paramsTop, int paramsBottom,
                     int tintTopLeft, int tintTopRight, int tintBottomRight, int tintBottomLeft, @Nullable ScreenRectangle scissor) {
             super(pose, x, y, width, height, RectBuilder.PADDING, paramsTop, paramsBottom,
                     tintTopLeft, tintTopRight, tintBottomRight, tintBottomLeft, scissor);
             this.key = key;
-            ScreenRectangle region = new ScreenRectangle(
-                    (int) Math.floor(x - RectBuilder.PADDING), (int) Math.floor(y - RectBuilder.PADDING),
-                    (int) Math.ceil(width + RectBuilder.PADDING * 2.0F) + 1, (int) Math.ceil(height + RectBuilder.PADDING * 2.0F) + 1
-            ).transformAxisAligned(pose);
-            Blur.request(key, region);
+        }
+
+        public void requestBlur(int viewportWidth, int viewportHeight) {
+            if (requested) {
+                return;
+            }
+            ScreenRectangle visible = bounds();
+            if (visible == null || visible.width() <= 0 || visible.height() <= 0) {
+                return;
+            }
+            int left = Math.max(0, visible.left());
+            int top = Math.max(0, visible.top());
+            int right = Math.min(viewportWidth, visible.right());
+            int bottom = Math.min(viewportHeight, visible.bottom());
+            if (right <= left || bottom <= top) {
+                return;
+            }
+            requested = true;
+            Blur.request(key, left, top, right, bottom);
         }
 
         @Override
@@ -161,6 +190,20 @@ public final class Blur extends RectBuilder<Blur> {
         int maxX = Integer.MIN_VALUE;
         int maxY = Integer.MIN_VALUE;
 
+        Region() {
+        }
+
+        Region(int left, int top, int right, int bottom) {
+            this.minX = left;
+            this.minY = top;
+            this.maxX = right;
+            this.maxY = bottom;
+        }
+
+        Region copy() {
+            return new Region(minX, minY, maxX, maxY);
+        }
+
         void merge(ScreenRectangle rect) {
             merge(rect.left(), rect.top(), rect.right(), rect.bottom());
         }
@@ -179,13 +222,21 @@ public final class Blur extends RectBuilder<Blur> {
             maxY = Math.max(maxY, other.maxY);
         }
 
+        boolean overlapsExpanded(Region other, int margin) {
+            return maxX + margin >= other.minX - margin
+                    && minX - margin <= other.maxX + margin
+                    && maxY + margin >= other.minY - margin
+                    && minY - margin <= other.maxY + margin;
+        }
+
         boolean isEmpty() {
-            return minX > maxX || minY > maxY;
+            return minX >= maxX || minY >= maxY;
         }
     }
 
     private static final Targets TARGETS = new Targets();
-    private static final Map<Key, Region> REQUESTED = new LinkedHashMap<>();
+    private static final Map<Key, List<Region>> REQUESTED = new LinkedHashMap<>();
+    private static final Map<Key, List<Region>> FRAME_REGIONS = new LinkedHashMap<>();
 
     private static final int KERNEL_MARGIN_TEXELS = 12;
     static final int[] SCISSOR = new int[4];
@@ -204,7 +255,35 @@ public final class Blur extends RectBuilder<Blur> {
     }
 
     public static void request(Key key, ScreenRectangle region) {
-        REQUESTED.computeIfAbsent(key, k -> new Region()).merge(region);
+        if (region == null) {
+            return;
+        }
+        request(key, region.left(), region.top(), region.right(), region.bottom());
+    }
+
+    public static void request(Key key, int left, int top, int right, int bottom) {
+        if (right <= left || bottom <= top) {
+            return;
+        }
+        List<Region> regions = REQUESTED.computeIfAbsent(key, k -> new ArrayList<>(2));
+        int mergeMargin = toGuiMargin(key.type().downDepth(key.strength()));
+        mergeRegion(regions, new Region(left, top, right, bottom), mergeMargin);
+    }
+
+    private static void mergeRegion(List<Region> list, Region incoming, int guiMargin) {
+        boolean merged;
+        do {
+            merged = false;
+            for (int i = list.size() - 1; i >= 0; i--) {
+                Region existing = list.get(i);
+                if (existing.overlapsExpanded(incoming, guiMargin)) {
+                    incoming.merge(existing);
+                    list.remove(i);
+                    merged = true;
+                }
+            }
+        } while (merged);
+        list.add(incoming);
     }
 
     public static GpuTextureView outputView(Key key) {
@@ -213,6 +292,7 @@ public final class Blur extends RectBuilder<Blur> {
     }
 
     public static void process() {
+        FRAME_REGIONS.clear();
         if (REQUESTED.isEmpty()) {
             return;
         }
@@ -227,9 +307,17 @@ public final class Blur extends RectBuilder<Blur> {
             }
         }
 
-        Region chain = new Region();
-        for (Region region : REQUESTED.values()) {
-            chain.merge(region);
+        int chainMargin = toGuiMargin(depth);
+        List<Region> chainRegions = new ArrayList<>();
+        for (Map.Entry<Key, List<Region>> entry : REQUESTED.entrySet()) {
+            List<Region> srcRegions = entry.getValue();
+            List<Region> copied = new ArrayList<>(srcRegions.size());
+            for (int i = 0; i < srcRegions.size(); i++) {
+                Region copy = srcRegions.get(i).copy();
+                copied.add(copy);
+                mergeRegion(chainRegions, copy.copy(), chainMargin);
+            }
+            FRAME_REGIONS.put(entry.getKey(), copied);
         }
 
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
@@ -237,51 +325,89 @@ public final class Blur extends RectBuilder<Blur> {
         GpuTextureView source = main.getColorTextureView();
         for (int level = 1; level <= depth; level++) {
             TextureTarget target = TARGETS.down(level);
-            pass(encoder, Pipelines.BLUR_DOWNSAMPLE, source, target, level, chain);
+            for (int i = 0; i < chainRegions.size(); i++) {
+                pass(encoder, Pipelines.BLUR_DOWNSAMPLE, source, target, level, chainRegions.get(i));
+            }
             source = target.getColorTextureView();
         }
 
-        for (Map.Entry<Key, Region> entry : REQUESTED.entrySet()) {
+        for (Map.Entry<Key, List<Region>> entry : REQUESTED.entrySet()) {
             processKey(encoder, entry.getKey(), entry.getValue());
         }
         REQUESTED.clear();
     }
 
+    public static void refreshForView(@Nullable GpuTextureView view) {
+        if (view == null || FRAME_REGIONS.isEmpty()) {
+            return;
+        }
+        Key key = TARGETS.keyForView(view);
+        if (key == null) {
+            return;
+        }
+        List<Region> regions = FRAME_REGIONS.get(key);
+        if (regions == null || regions.isEmpty()) {
+            return;
+        }
+        RenderTarget main = mainTarget();
+        TARGETS.ensure(main);
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        int depth = key.type().downDepth(key.strength());
+        GpuTextureView source = main.getColorTextureView();
+        for (int level = 1; level <= depth; level++) {
+            TextureTarget target = TARGETS.down(level);
+            for (int i = 0; i < regions.size(); i++) {
+                pass(encoder, Pipelines.BLUR_DOWNSAMPLE, source, target, level, regions.get(i));
+            }
+            source = target.getColorTextureView();
+        }
+        processKey(encoder, key, regions);
+    }
+
     public static void endFrame() {
         REQUESTED.clear();
+        FRAME_REGIONS.clear();
     }
 
     public static void close() {
         REQUESTED.clear();
+        FRAME_REGIONS.clear();
         TARGETS.close();
     }
 
-    private static void processKey(CommandEncoder encoder, Key key, Region region) {
+    private static void processKey(CommandEncoder encoder, Key key, List<Region> regions) {
         switch (key.type()) {
-            case GAUSSIAN -> separable(encoder, key, region, Pipelines.BLUR_GAUSSIAN_HORIZONTAL, Pipelines.BLUR_GAUSSIAN_VERTICAL);
-            case KAWASE -> kawase(encoder, key, region);
-            case BOX -> separable(encoder, key, region, Pipelines.BLUR_BOX_HORIZONTAL, Pipelines.BLUR_BOX_VERTICAL);
+            case GAUSSIAN -> separable(encoder, key, regions, Pipelines.BLUR_GAUSSIAN_HORIZONTAL, Pipelines.BLUR_GAUSSIAN_VERTICAL);
+            case KAWASE -> kawase(encoder, key, regions);
+            case BOX -> separable(encoder, key, regions, Pipelines.BLUR_BOX_HORIZONTAL, Pipelines.BLUR_BOX_VERTICAL);
         }
     }
 
-    private static void kawase(CommandEncoder encoder, Key key, Region region) {
+    private static void kawase(CommandEncoder encoder, Key key, List<Region> regions) {
         GpuTextureView source = TARGETS.down(key.strength()).getColorTextureView();
         for (int level = key.strength() - 1; level >= 1; level--) {
             TextureTarget target = level == 1 ? TARGETS.output(key) : TARGETS.temp(level);
-            pass(encoder, Pipelines.BLUR_UPSAMPLE, source, target, level, region);
+            for (int i = 0; i < regions.size(); i++) {
+                pass(encoder, Pipelines.BLUR_UPSAMPLE, source, target, level, regions.get(i));
+            }
             source = target.getColorTextureView();
         }
     }
 
-    private static void separable(CommandEncoder encoder, Key key, Region region, RenderPipeline horizontal, RenderPipeline vertical) {
+    private static void separable(CommandEncoder encoder, Key key, List<Region> regions, RenderPipeline horizontal, RenderPipeline vertical) {
         int level = key.type().outputLevel(key.strength());
         int repeats = key.strength() > 3 ? 2 : 1;
         TextureTarget temp = TARGETS.temp(level);
         TextureTarget output = TARGETS.output(key);
         GpuTextureView source = TARGETS.down(level).getColorTextureView();
         for (int i = 0; i < repeats; i++) {
-            pass(encoder, horizontal, source, temp, level, region);
-            pass(encoder, vertical, temp.getColorTextureView(), output, level, region);
+            for (int r = 0; r < regions.size(); r++) {
+                pass(encoder, horizontal, source, temp, level, regions.get(r));
+            }
+            GpuTextureView tempView = temp.getColorTextureView();
+            for (int r = 0; r < regions.size(); r++) {
+                pass(encoder, vertical, tempView, output, level, regions.get(r));
+            }
             source = output.getColorTextureView();
         }
     }
@@ -328,15 +454,24 @@ public final class Blur extends RectBuilder<Blur> {
         return true;
     }
 
-    private static int toScreen(int gui) {
+    private static float guiScale() {
         try {
             Minecraft mc = Minecraft.getInstance();
             if (mc != null && mc.getWindow() != null) {
-                return Math.round(gui * (float) mc.getWindow().getGuiScale());
+                return (float) mc.getWindow().getGuiScale();
             }
         } catch (Throwable ignored) {
         }
-        return Math.round(gui * DisplayUtil.SCALE);
+        return DisplayUtil.SCALE;
+    }
+
+    private static int toGuiMargin(int level) {
+        int texelMargin = KERNEL_MARGIN_TEXELS << level;
+        return (int) Math.ceil(texelMargin / Math.max(1.0F, guiScale()));
+    }
+
+    private static int toScreen(int gui) {
+        return Math.round(gui * guiScale());
     }
 
     private static RenderTarget mainTarget() {

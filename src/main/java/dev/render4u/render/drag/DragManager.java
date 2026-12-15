@@ -360,6 +360,7 @@ public final class DragManager {
     }
 
     public void fromJson(JsonObject obj) {
+        offsets.clear();
         if (obj == null) return;
         for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
             if (entry.getValue().isJsonObject()) {

@@ -30,6 +30,7 @@ public final class Image {
 
     private Identifier texture;
     private @Nullable Supplier<GpuTextureView> source;
+    private @Nullable Supplier<ImageSize> sizeSource;
     private float x;
     private float y;
     private float width;
@@ -139,6 +140,18 @@ public final class Image {
         image.close();
     }
 
+    public static void clearCustom() {
+        CUSTOM.values().forEach(TextureResources::close);
+        CUSTOM.clear();
+    }
+
+    public static void removeCustom(String name) {
+        TextureResources removed = CUSTOM.remove(key(name));
+        if (removed != null) {
+            removed.close();
+        }
+    }
+
     private static Identifier customId(String key) {
         return Constants.id("custom/" + key);
     }
@@ -160,16 +173,19 @@ public final class Image {
 
     public Image gif(Identifier id) {
         this.source = () -> Textures.gif(id).currentFrame();
+        this.sizeSource = () -> Textures.gif(id).imageSize();
         return this;
     }
 
     public Image gif(GifTexture gif) {
         this.source = gif::currentFrame;
+        this.sizeSource = gif::imageSize;
         return this;
     }
 
     public Image view(Supplier<GpuTextureView> source) {
         this.source = source;
+        this.sizeSource = null;
         return this;
     }
 
@@ -337,7 +353,7 @@ public final class Image {
     }
 
     public ImageSize size() {
-        return Images.size(texture);
+        return sizeSource != null ? sizeSource.get() : Images.size(texture);
     }
 
     public float width() {
@@ -391,11 +407,11 @@ public final class Image {
     }
 
     private float[] rect() {
-        if (fit == ImageFit.STRETCH) {
+        if (fit == ImageFit.STRETCH || (source != null && sizeSource == null)) {
             return new float[]{x, y, width, height};
         }
-        ImageSize size = Images.size(texture);
-        float scale = Math.min(width / size.width(), height / size.height());
+        ImageSize size = size();
+        float scale = Math.min(width / Math.max(1, size.width()), height / Math.max(1, size.height()));
         float w = size.width() * scale;
         float h = size.height() * scale;
         return new float[]{x + (width - w) * 0.5F, y + (height - h) * 0.5F, w, h};

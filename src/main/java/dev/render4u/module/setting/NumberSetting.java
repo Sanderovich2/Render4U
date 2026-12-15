@@ -9,6 +9,7 @@ public class NumberSetting extends Setting<Double> {
     private final double step;
     private final int precision;
     private final String unit;
+    private transient String cachedFormattedValue;
 
     public NumberSetting(String name, double defaultValue, double min, double max, double step, int precision, String unit, String description, Supplier<Boolean> visibility) {
         super(name, defaultValue, description, visibility);
@@ -83,14 +84,18 @@ public class NumberSetting extends Setting<Double> {
             double factor = Math.pow(10, precision);
             stepped = Math.round(stepped * factor) / factor;
         }
+        cachedFormattedValue = null;
         super.set(stepped);
     }
 
     public String getFormattedValue() {
-        if (precision <= 0) {
-            return String.format(Locale.US, "%d%s", getInt(), unit);
-        } else {
-            return String.format(Locale.US, "%." + precision + "f%s", get(), unit);
+        if (cachedFormattedValue == null) {
+            if (precision <= 0) {
+                cachedFormattedValue = String.format(Locale.US, "%d%s", getInt(), unit);
+            } else {
+                cachedFormattedValue = String.format(Locale.US, "%." + precision + "f%s", get(), unit);
+            }
         }
+        return cachedFormattedValue;
     }
 }

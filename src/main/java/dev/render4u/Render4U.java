@@ -1,12 +1,13 @@
 package dev.render4u;
 
+import dev.render4u.command.CommandManager;
 import dev.render4u.config.ConfigManager;
 import dev.render4u.core.event.EventBus;
 import dev.render4u.core.event.EventTarget;
 import dev.render4u.core.event.impl.EventKey;
 import dev.render4u.module.Module;
 import dev.render4u.module.ModuleManager;
-import dev.render4u.render.display.Pipelines;
+import dev.render4u.render.display.Shaders;
 import dev.render4u.render.font.msdf.MsdfFonts;
 import dev.render4u.render.font.ttf.TTFFontManager;
 import dev.render4u.util.KeyUtil;
@@ -27,12 +28,13 @@ public final class Render4U implements ClientModInitializer {
         instance = this;
         LOGGER.info("Initializing {} v{} - Modern Rendering Utility", Constants.getName(), Constants.getVersion());
 
-        Pipelines.init();
+        Shaders.init();
         TTFFontManager.init();
         MsdfFonts.init();
 
         moduleManager = new ModuleManager();
         moduleManager.init();
+        CommandManager.init();
         ConfigManager.load();
         Runtime.getRuntime().addShutdownHook(new Thread(ConfigManager::save, "Render4U-Config-Shutdown"));
 

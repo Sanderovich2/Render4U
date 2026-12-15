@@ -166,13 +166,10 @@ public final class Line {
 
         @Override
         public void buildVertices(VertexConsumer consumer) {
-            float pad = RectBuilder.PADDING;
-            float ux = ht + pad;
-            float uy = hs + pad;
-            vertex(consumer, -ht, -hs, -ux, -uy, colorStart);
-            vertex(consumer, -ht, hs, -ux, uy, colorStart);
-            vertex(consumer, ht, hs, ux, uy, colorEnd);
-            vertex(consumer, ht, -hs, ux, -uy, colorEnd);
+            vertex(consumer, -ht, -hs, -ht, -hs, colorStart);
+            vertex(consumer, -ht, hs, -ht, hs, colorStart);
+            vertex(consumer, ht, hs, ht, hs, colorEnd);
+            vertex(consumer, ht, -hs, ht, -hs, colorEnd);
         }
 
         private void vertex(VertexConsumer consumer, float lx, float ly, float u, float v, int color) {

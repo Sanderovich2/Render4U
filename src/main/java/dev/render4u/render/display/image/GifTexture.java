@@ -1,6 +1,7 @@
 package dev.render4u.render.display.image;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import dev.render4u.render.display.Textures;
 import java.io.IOException;
@@ -15,11 +16,15 @@ public final class GifTexture {
     private final int[] delays;
     private final long totalDelay;
     private final int loops;
+    private final int width;
+    private final int height;
     private long startMillis = -1L;
 
-    private GifTexture(GpuTextureView[] frames, int[] delays, int loops) {
+    private GifTexture(GpuTextureView[] frames, int[] delays, int loops, int width, int height) {
         this.frames = frames;
         this.delays = delays;
+        this.width = width;
+        this.height = height;
         long total = 0L;
         for (int delay : delays) {
             total += delay;
@@ -55,18 +60,50 @@ public final class GifTexture {
         return frames.length;
     }
 
+    public int width() {
+        return width;
+    }
+
+    public int height() {
+        return height;
+    }
+
+    public ImageSize imageSize() {
+        return new ImageSize(width, height);
+    }
+
+    public void close() {
+        for (int i = 0; i < frames.length; i++) {
+            GpuTextureView view = frames[i];
+            if (view != null) {
+                GpuTexture tex = view.texture();
+                if (!view.isClosed()) {
+                    view.close();
+                }
+                if (tex != null && !tex.isClosed()) {
+                    tex.close();
+                }
+                frames[i] = null;
+            }
+        }
+    }
+
     public static GifTexture load(Identifier id, InputStream stream) throws IOException {
         GifDecoder.Decoded decoded = GifDecoder.decode(stream.readAllBytes());
         int[][] pixels = decoded.frames();
         int width = decoded.width();
         int height = decoded.height();
         GpuTextureView[] frames = new GpuTextureView[pixels.length];
+        int scaledW = width;
+        int scaledH = height;
         for (int i = 0; i < pixels.length; i++) {
-            NativeImage image = toNativeImage(pixels[i], width, height);
-            frames[i] = Textures.uploadTexture(id, Textures.downscale(image, MAX_SIDE));
+            NativeImage image = Textures.downscale(toNativeImage(pixels[i], width, height), MAX_SIDE);
+            scaledW = image.getWidth();
+            scaledH = image.getHeight();
+            frames[i] = Textures.uploadTexture(id, image);
             pixels[i] = null;
         }
-        return new GifTexture(frames, decoded.delaysMs(), decoded.loops());
+        return new GifTexture(frames, decoded.delaysMs(), decoded.loops(), scaledW, scaledH);
     }
 
     private static NativeImage toNativeImage(int[] pixels, int width, int height) {

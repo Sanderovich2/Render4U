@@ -80,6 +80,7 @@ public final class ClickGuiScreen extends Screen {
     private final ThemeEditorRender themeEditorRender;
 
     private final Map<String, Float> anims = new HashMap<>();
+    private String animScope = "";
 
     public ClickGuiScreen() {
         super(Component.literal(Constants.getName() + " ClickGUI"));
@@ -206,6 +207,10 @@ public final class ClickGuiScreen extends Screen {
         return Math.max(0.35f, base * uiScale);
     }
 
+    public void setAnimScope(String scope) {
+        this.animScope = scope != null ? scope : "";
+    }
+
     public boolean hasAnim(String key) {
         return anims.containsKey(key);
     }
@@ -216,6 +221,26 @@ public final class ClickGuiScreen extends Screen {
 
     public void setAnim(String key, float value) {
         anims.put(key, value);
+    }
+
+    public String scopedKey(String key) {
+        return animScope.isEmpty() ? key : animScope + ":" + key;
+    }
+
+    public float animSettingValue(String key, float target, float dt, float speed) {
+        return AnimUtil.track(anims, scopedKey(key), target, dt, speed);
+    }
+
+    public float getSettingAnim(String key, float defaultValue) {
+        return anims.getOrDefault(scopedKey(key), defaultValue);
+    }
+
+    public boolean hasSettingAnim(String key) {
+        return anims.containsKey(scopedKey(key));
+    }
+
+    public void setSettingAnim(String key, float value) {
+        anims.put(scopedKey(key), value);
     }
 
     public float animValue(String key, float target, float dt, float speed) {
@@ -334,7 +359,7 @@ public final class ClickGuiScreen extends Screen {
         if (searchFocused) {
             if (event.key() == InputConstants.KEY_BACKSPACE) {
                 if (!searchQuery.isEmpty()) {
-                    searchQuery = searchQuery.substring(0, searchQuery.length() - 1);
+                    searchQuery = GuiStyle.backspace(searchQuery);
                     categorySwitchTime = System.currentTimeMillis();
                     resetScroll();
                 }
@@ -586,7 +611,7 @@ public final class ClickGuiScreen extends Screen {
             DrawRect.create()
                     .bounds(l.winX, l.winY, l.winW, l.winH)
                     .rounding(14.0f * k)
-                    .bg(ColorUtil.rgb(14, 17, 26))
+                    .bg(GuiStyle.BG_WINDOW)
                     .shadow(26.0f * k, 0.0f, 6.0f * k, ColorUtil.rgba(0, 0, 0, 165))
                     .outline(1.0f, ColorUtil.rgba(255, 255, 255, 32))
                     .alpha(winAlpha)
@@ -622,7 +647,7 @@ public final class ClickGuiScreen extends Screen {
             boolean searchHovered = GuiStyle.isHovered(searchX, searchY, searchW, searchH, passMx, passMy);
             float searchHov = animValue("search_hov", (searchHovered || searchFocused) ? 1.0f : 0.0f, dt, GuiStyle.ANIM_SPEED_UI);
 
-            int searchBg = ColorMath.lerp(ColorUtil.rgb(20, 25, 38), ColorUtil.rgb(27, 33, 50), searchHov);
+            int searchBg = ColorMath.lerp(GuiStyle.BG_INPUT, GuiStyle.BG_INPUT_HOVER, searchHov);
             float searchFactor = searchFocused ? 1.0f : searchHov;
             int searchBorderLeft = ColorMath.lerp(ColorUtil.rgba(46, 56, 77, 34), ColorMath.multiplyAlpha(accentPrimary, 0.65f), searchFactor);
             int searchBorderRight = ColorMath.lerp(ColorUtil.rgba(46, 56, 77, 34), ColorMath.multiplyAlpha(accentSecondary, 0.65f), searchFactor);
@@ -645,11 +670,7 @@ public final class ClickGuiScreen extends Screen {
                     Draw.text(graphics, MsdfFonts.SF_MEDIUM, Lang.tr("search"), searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.rgb(91, 100, 118), winAlpha));
                 }
             } else {
-                String renderQuery = searchQuery;
-                float maxTextW = searchW - 32.0f * k;
-                while (!renderQuery.isEmpty() && MsdfFonts.SF_MEDIUM.width(renderQuery, 9.5f * k) > maxTextW) {
-                    renderQuery = renderQuery.substring(1);
-                }
+                String renderQuery = GuiStyle.truncateStart(MsdfFonts.SF_MEDIUM, searchQuery, 9.5f * k, searchW - 32.0f * k);
                 Draw.text(graphics, MsdfFonts.SF_MEDIUM, renderQuery, searchX + 24.0f * k, searchY + 5.5f * k, 9.5f * k, ColorMath.multiplyAlpha(ColorUtil.WHITE, winAlpha));
                 if (searchFocused) {
                     float pulse = GuiStyle.cursorPulseAlpha();
@@ -681,6 +702,7 @@ public final class ClickGuiScreen extends Screen {
                     Draw.text(graphics, MsdfFonts.SF_MEDIUM, emptyMsg, textX, textY, textSize, ColorMath.multiplyAlpha(ColorUtil.rgb(100, 116, 139), winAlpha));
                 } else {
                     float cardH = ModuleCardRender.cardHeight(k);
+                    float cullMargin = 20.0f * k;
                     for (int i = 0; i < modules.size(); i++) {
                         Module module = modules.get(i);
                         float ap = appear(categoryAge, i);
@@ -691,6 +713,9 @@ public final class ClickGuiScreen extends Screen {
                         int row = i / 2;
                         float cx = isCol1 ? l.col1X : l.col2X;
                         float baseCy = l.contentY + row * (cardH + 10.0f * k) - scrollOffset;
+                        if (baseCy + cardH + cullMargin < clipTop || baseCy - cullMargin > clipBottom) {
+                            continue;
+                        }
                         moduleCardRender.render(graphics, module, i, cx, baseCy, l.colW, k, cardAlpha, clipTop, clipBottom, passMx, passMy, dt, now, openedAt);
                     }
                 }
@@ -713,6 +738,7 @@ public final class ClickGuiScreen extends Screen {
     private void renderThemes(GuiGraphicsExtractor graphics, Layout l, float categoryAge, float winAlpha, float dt,
                               float passMx, float passMy, float clipTop, float clipBottom) {
         float themeCardH = 46.0f * l.k;
+        float cullMargin = 20.0f * l.k;
         List<Theme> themes = Theme.ALL;
 
         for (int i = 0; i < themes.size(); i++) {
@@ -725,6 +751,9 @@ public final class ClickGuiScreen extends Screen {
             int row = i / 2;
             float cx = isCol1 ? l.col1X : l.col2X;
             float baseCy = l.contentY + row * (themeCardH + 10.0f * l.k) - scrollOffset;
+            if (baseCy + themeCardH + cullMargin < clipTop || baseCy - cullMargin > clipBottom) {
+                continue;
+            }
 
             float slideOffset = (1.0f - ap) * 12.0f * l.k;
             float cy = baseCy + slideOffset;
@@ -753,7 +782,7 @@ public final class ClickGuiScreen extends Screen {
             int flowFirst = theme.flowFirst();
             int flowSecond = theme.flowSecond();
 
-            int cardBg = ColorMath.lerp(ColorUtil.rgb(21, 26, 40), ColorUtil.rgb(28, 35, 54), hov);
+            int cardBg = ColorMath.lerp(GuiStyle.BG_CARD, GuiStyle.BG_CARD_HOVER, hov);
             int borderTargetLeft = activeVis > 0.01f
                     ? ColorMath.lerp(ColorMath.multiplyAlpha(flowFirst, 0.55f), flowFirst, activeVis)
                     : ColorMath.multiplyAlpha(flowFirst, 0.55f);
@@ -761,8 +790,8 @@ public final class ClickGuiScreen extends Screen {
                     ? ColorMath.lerp(ColorMath.multiplyAlpha(flowSecond, 0.55f), flowSecond, activeVis)
                     : ColorMath.multiplyAlpha(flowSecond, 0.55f);
             float borderMix = Math.max(activeVis, hov);
-            int cardBorderLeft = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), borderTargetLeft, borderMix);
-            int cardBorderRight = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), borderTargetRight, borderMix);
+            int cardBorderLeft = ColorMath.lerp(GuiStyle.BORDER_CARD, borderTargetLeft, borderMix);
+            int cardBorderRight = ColorMath.lerp(GuiStyle.BORDER_CARD, borderTargetRight, borderMix);
 
             DrawRect themeCard = DrawRect.create()
                     .bounds(cx, drawCy, l.colW, themeCardH)
@@ -837,9 +866,9 @@ public final class ClickGuiScreen extends Screen {
 
             int accentPrimary = Theme.current.flowFirst();
             int accentSecondary = Theme.current.flowSecond();
-            int cardBg = ColorMath.lerp(ColorUtil.rgb(21, 26, 40), ColorUtil.rgb(28, 35, 54), hov);
-            int borderLeft = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
-            int borderRight = ColorMath.lerp(ColorUtil.rgba(45, 56, 77, 34), ColorMath.multiplyAlpha(accentSecondary, 0.55f), hov);
+            int cardBg = ColorMath.lerp(GuiStyle.BG_CARD, GuiStyle.BG_CARD_HOVER, hov);
+            int borderLeft = ColorMath.lerp(GuiStyle.BORDER_CARD, ColorMath.multiplyAlpha(accentPrimary, 0.55f), hov);
+            int borderRight = ColorMath.lerp(GuiStyle.BORDER_CARD, ColorMath.multiplyAlpha(accentSecondary, 0.55f), hov);
 
             DrawRect createCard = DrawRect.create()
                     .bounds(cx, drawCy, l.colW, themeCardH)

@@ -7,6 +7,8 @@
   ],
   "client": [
     "ClientInputAccessor",
+    "ClientPacketListenerMixin",
+    "CommandSuggestionsMixin",
     "ConnectionMixin",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",
@@ -15,6 +17,7 @@
     "WindowMixin",
     "render.HudMixin",
     "render.GuiRendererMixin",
+    "render.LevelRendererMixin",
     "render.ShaderManagerMixin"
   ],
   "injectors": {
